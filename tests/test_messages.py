@@ -3,7 +3,6 @@ import unittest
 
 from app import messages as msg
 from app import prescription
-from app.similar_service import similar
 
 HANGUL = re.compile("[가-힣]")
 
@@ -17,10 +16,9 @@ class JapaneseMessageTest(unittest.TestCase):
             self.assertNotRegex(ja, HANGUL)
 
     def test_notes_are_paired(self):
-        for r in (similar(name="ロキソニソS"), similar(name="イブクイック頭痛薬"),
-                  prescription.analyze(text="레바미피드정 없는약이름정")):
-            self.assertEqual(len(r["notes"]), len(r["notes_ja"]), r.get("status"))
-            self.assertTrue(r["notes_ja"])
+        r = prescription.analyze(text="레바미피드정 없는약이름정")
+        self.assertEqual(len(r["notes"]), len(r["notes_ja"]))
+        self.assertTrue(r["notes_ja"])
 
 
 if __name__ == "__main__":

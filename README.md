@@ -1,29 +1,159 @@
 # kusuri-drug
 
-일본인 방한 여행객을 위한 의약품 성분 대조 및 설명서 안내 백엔드 모듈입니다. 텍스트 기반 JSON 요청을 받아 규칙 기반 성분 비교 결과와 식약처 허가문서 기반 RAG 응답을 반환합니다.
+일본인 방한 여행객이 한국에서 받은 약의 성분·효능·주의사항을 일본어로 안내하는 백엔드 모듈입니다.
 
 > **면책 조항**  
 > 공공데이터를 바탕으로 성분 정보와 허가문서 내용만 안내하며, 의학적 진단이나 복용 가능 여부는 판단하지 않습니다. 구매와 복용은 약사 또는 의사와 상담해야 합니다.
 
 ---
 
+## 한눈에 보기
+
+```mermaid
+flowchart LR
+    subgraph OUT["앞단 (다른 모듈)"]
+        A["📷 약봉투·약상자 사진"] --> B["이미지 인식·매칭"]
+    end
+    subgraph DRUG["kusuri-drug"]
+        C["💊 어떤 약인지 확정"] --> D["🧪 성분 찾기"]
+        C --> E["📄 식약처 허가문서"] --> F["🇯🇵 일본어 번역"]
+    end
+    B -->|"약 이름 또는 품목기준코드"| C
+    D --> G["💬 LINE 메시지"]
+    F --> G
+```
+
+## 화면 예시
+
+실제 서버 응답으로 만든 LINE 메시지의 일부입니다.
+
+① 약 이름 목록을 보내면 성분과 버튼이 나옵니다.
+
+```text
+お薬の成分
+
+1. 타이레놀정500밀리그람(아세트아미노펜)
+・成分: アセトアミノフェン（아세트아미노펜）
+
+2. 펠루비정(펠루비프로펜)
+・成分: Pelubiprofen
+
+  [ 説明を見る 1 ]   [ 説明を見る 2 ]
+```
+
+② 버튼을 누르면 효능과 주의사항이 나옵니다.
+
+```text
+타이레놀정500밀리그람(아세트아미노펜)
+
+【成分】
+・アセトアミノフェン（아세트아미노펜） 500mg
+
+【効能】
+かぜによる発熱および疼痛（痛み）、頭痛、神経痛、筋肉痛、月経痛 …
+
+【警告】
+…
+
+【使ってはいけない場合】
+1) この薬に対して過敏症のある患者
+2) 消化性潰瘍のある患者
+…
+
+  [ この薬について質問 ]
+```
+
+---
+
 ## 주요 기능
 
-| 기능 | 엔드포인트 | 처리 방식 | 설명 |
-| :--- | :--- | :--- | :--- |
-| 비슷한 한국 약 찾기 | `POST /v1/drug/similar` | 규칙 기반 | 일본 약(바코드·제품명·성분)과 성분이 겹치는 한국 일반의약품 검색 |
-| 처방전 중복 확인 | `POST /v1/drug/prescription` | 규칙 기반 | 한국 처방약의 성분을 조회하고, 가진 일본 약과 겹치는지 확인 |
-| 설명서 질문 | `POST /v1/drug/ask` | 벡터 검색 RAG | 한국 약에 대한 일본어 질문에 식약처 허가문서를 근거로 답변 |
-| 상태 확인 | `GET /health` | - | 서버 상태와 한국 약 데이터 건수 |
+| 기능 | 엔드포인트 | 하는 일 |
+| :--- | :--- | :--- |
+| 약 이름 목록 확인 | `POST /v1/drug/prescription` | 약 이름들 → 성분과 품목기준코드 |
+| 약 안내 | `POST /v1/drug/info` | 약 하나 → 성분, 효능, 주의사항 (일본어) |
+| 설명서 질문 | `POST /v1/drug/ask` | 일본어 질문 → 허가문서를 근거로 답변 (RAG) |
+| 상태 확인 | `GET /health` | 서버 상태 |
 
-- **비교 원칙**: 성분 대조는 LLM 없이 성분 사전과 규칙으로만 합니다. 제품을 확정할 수 없으면 후보를, 성분을 다 알지 못하면 주의 문구(`caveat`)를 반환합니다.
-- **데이터 출처**: 일본 후생노동성 일반의약품 목록, 식품의약품안전처 의약품 허가정보, PMDA·제조사 공식 사이트(일부 일본 약)
+- 약을 하나로 확정할 수 없으면 후보를 돌려줍니다.
+
+### 단계별 처리 방식
+
+약 안내는 RAG가 아닙니다. RAG는 추가 질문(`/v1/drug/ask`)에만 씁니다.
+
+| 단계 | 방식 | AI 사용 |
+| :--- | :--- | :--- |
+| 약 확정 | 약 이름 규칙 매칭 (품목기준코드를 받으면 생략) | 없음 |
+| 성분 | 식약처 데이터 + 성분 사전 | 없음 |
+| 효능·주의사항 | 품목기준코드로 허가문서를 조회해 정해진 항목을 번역 | 번역 (Gemini) |
+| 추가 질문 | 해당 약의 허가문서를 벡터 검색해 답변 생성 (RAG) | 검색 (임베딩), 답변 (Gemini) |
+
+---
+
+## 사용 흐름
+
+```mermaid
+sequenceDiagram
+    actor U as 사용자
+    participant B as LINE 봇
+    participant D as kusuri-drug
+    participant M as 식약처 API
+    participant G as Gemini
+
+    U->>B: 약봉투 사진
+    Note over B: 이미지 인식·매칭 (다른 모듈)
+    B->>D: 약 이름 목록
+    D-->>B: 성분, 품목기준코드
+    B-->>U: 약 목록과 버튼
+
+    U->>B: 説明を見る
+    B->>D: /v1/drug/info
+    opt 처음 보는 약
+        D->>M: 허가문서 요청
+        M-->>D: 효능, 주의사항
+        D->>G: 번역 요청
+        G-->>D: 일본어 번역
+    end
+    D-->>B: 성분, 효능, 주의사항
+    B-->>U: 안내 메시지
+
+    U->>B: 추가 질문
+    B->>D: /v1/drug/ask
+    D->>G: 질문과 관련 조항
+    G-->>D: 답변
+    D-->>B: 답변과 한국어 원문
+    B-->>U: 답변 메시지
+```
+
+---
+
+## 약 안내가 만들어지는 과정
+
+```mermaid
+flowchart TD
+    A["약 이름 또는 품목기준코드"] --> B{"약이 하나로<br/>정해지나?"}
+    B -->|아니오| C["후보를 보여 주고 고르게 함"]
+    B -->|예| E["식약처 허가문서<br/>(저장본이 있으면 재사용)"]
+    E --> F["효능과 주의사항 조항 고르기"]
+    F --> G["한 줄씩 일본어로 번역"]
+    G --> H{"빠진 줄·숫자·약어,<br/>남은 한글이 있나?"}
+    H -->|없음| I["✅ 일본어 안내"]
+    H -->|"있음 (재시도 후에도)"| J["⚠️ 한국어 원문 안내"]
+```
+
+주의사항은 요약하지 않고, 아래처럼 정해진 항목을 보여 줍니다.
+
+| ✅ 보여 주는 항목 | ➖ 빠지는 항목 (제목만 알림) |
+| :--- | :--- |
+| 경고 | 부작용 |
+| 먹거나 쓰면 안 되는 경우 | 상호작용, 일반적 주의 |
+| 먹기 전에 상담할 경우 | 소아·고령자 |
+| 임부·수유부 | 보관 방법 |
+
+처음 보는 약은 10~20초가 걸리고, 한 번 만든 번역은 저장해 바로 보여 줍니다.
 
 ---
 
 ## 빠른 시작
-
-성분 비교(`similar`, `prescription`)는 환경 변수 없이 `seed/` 데이터만으로 실행됩니다.
 
 Python 3.14, macOS에서 확인했습니다.
 
@@ -32,17 +162,19 @@ Python 3.14, macOS에서 확인했습니다.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-# 2. 서버 실행 (로컬 Qdrant를 쓰므로 워커는 1개)
+# 2. API 키 설정
+cp .env.example .env    # 열어서 키 입력
+
+# 3. 서버 실행 (로컬 Qdrant를 쓰므로 워커는 1개)
 uvicorn app.main:app --port 8100
 ```
 
-### 설명서 질문(RAG) 준비 (선택)
+| 키 | 용도 | 없으면 |
+| :--- | :--- | :--- |
+| `MFDS_API_KEY` | 설명서 받기 ([공공데이터포털 15095677](https://www.data.go.kr/data/15095677/openapi.do)) | 안내는 성분까지만, 질문은 시연용 62개만 |
+| `GEMINI_API_KEY` | 번역과 답변 생성 | 한국어 원문 반환 |
 
-일본어 답변을 만들려면 `.env` 파일에 Gemini API 키를 넣습니다. 키가 없으면 답변 없이 한국어 원문 조각만 반환합니다.
-
-```
-GEMINI_API_KEY=발급받은_키
-```
+### 설명서 질문 준비 (선택)
 
 벡터 색인은 서버를 켜기 전에 만들어 두는 것을 권장합니다. 만들지 않으면 첫 질문 때 생성합니다.
 
@@ -55,48 +187,22 @@ python3 scripts/build_index.py
 
 ## API 명세
 
-전체 필드와 예외 처리는 [docs/similar.md](docs/similar.md), [docs/rag.md](docs/rag.md)를 참고하세요.
+전체 필드와 예외 처리는 [docs/prescription.md](docs/prescription.md), [docs/info.md](docs/info.md), [docs/rag.md](docs/rag.md)를 참고하세요.
 
-### 1. 비슷한 한국 약 찾기: `POST /v1/drug/similar`
+### 1. 약 이름 목록 확인: `POST /v1/drug/prescription`
 
-일본 약의 `jan`(바코드), `name`(제품명), `ingredients`(성분 목록) 중 하나를 받아, 성분이 같거나 겹치는 한국 일반의약품을 반환합니다.
+약봉투에서 읽은 약 이름들을 받습니다. 경로 이름은 `prescription`이지만 처방전 사진은 다루지 않습니다.
 
-요청 예시
+- 약마다 `status`: `found`, `ambiguous`, `not_found`
+- `item_seq`를 `/v1/drug/info`에 보내 안내를 받습니다. `null`이면 `candidate_items`에서 고릅니다.
 
-```json
-{"name": "バファリンA"}
-```
-
-응답 예시 (일부)
-
-```json
-{
-  "status": "ok",
-  "jp": {"name": "バファリンA", "ingredients_scope": "full"},
-  "kr_similar": [
-    {
-      "name": "바이엘아스피린정500밀리그람",
-      "tier": "main",
-      "matched": [{"ko": "아스피린"}],
-      "missing": [{"ko": "히드로탈시트"}]
-    }
-  ]
-}
-```
-
-- `status`: `ok`, `ambiguous`, `not_found`, `no_ingredients`, `unsupported_crude`
-- `tier`: `same`(성분 구성이 같음), `main`(일부만 같음)
-- 일본 약의 성분을 다 알 수 없으면(일부만 공표, 미등록 성분 포함) `same` 대신 `main`과 `caveat`를 반환합니다.
-- 안내 문구는 한국어(`notes`, `caveat`)와 일본어(`notes_ja`, `caveat_ja`)로 함께 반환합니다.
-
-### 2. 처방전 중복 확인: `POST /v1/drug/prescription`
-
-한국 처방약 목록과 사용자가 가진 일본 약을 대조해 같은 성분 또는 같은 계열이 있는지 확인합니다.
+<details>
+<summary>요청·응답 예시</summary>
 
 요청 예시
 
 ```json
-{"drugs": ["록소프로펜나트륨정"], "my_jp": ["ロキソニンS"]}
+{"drugs": ["타이레놀정500mg", "펠루비정"]}
 ```
 
 응답 예시 (일부)
@@ -105,26 +211,59 @@ python3 scripts/build_index.py
 {
   "status": "ok",
   "drugs": [
-    {
-      "input": "록소프로펜나트륨정",
-      "status": "found",
-      "ingredients": [{"ko": "록소프로펜"}]
-    }
-  ],
-  "overlap": {"status": "duplicate"}
+    {"input": "타이레놀정500mg", "status": "found", "item_seq": "202106092", "ingredients": [{"ko": "아세트아미노펜"}]}
+  ]
 }
 ```
 
-- `overlap.status`: `duplicate`, `same_class`, `no_overlap_found`, `cannot_confirm`, `not_checked`
+</details>
+
+### 2. 약 안내: `POST /v1/drug/info`
+
+`item_seq`(품목기준코드) 또는 `name`(약 이름 하나)을 받습니다.
+
+- `status`: `ok`, `ambiguous`, `no_product`, `no_document`, `not_found`
+- 주의사항은 경고, 금기, 복용 전 상담, 임부·수유 조항을 보여 줍니다. 부작용·상호작용 등은 빠지며 `omitted`에 제목을 알려 줍니다.
+- 처음 보는 약은 10~20초 걸리고, 한 번 만든 번역은 저장해 둡니다.
+
+<details>
+<summary>요청·응답 예시</summary>
+
+요청 예시
+
+```json
+{"name": "타이레놀정500mg"}
+```
+
+응답 예시 (일부)
+
+```json
+{
+  "status": "ok",
+  "product": {"item_seq": "202106092", "name": "타이레놀정500밀리그람(아세트아미노펜)"},
+  "ingredients": [{"ja": "アセトアミノフェン", "ko": "아세트아미노펜"}],
+  "translation": "ok",
+  "efficacy": ["…"],
+  "cautions": [{"kind": "do_not", "title": "2. 次のような人はこの薬を服用しないでください", "items": ["…"]}]
+}
+```
+
+</details>
 
 ### 3. 설명서 질문: `POST /v1/drug/ask`
 
 한국 약에 대한 일본어 질문을 받아, 그 약의 허가문서에서 찾은 근거 조항과 답변을 반환합니다.
 
-요청 예시 (`item_seq`는 `/v1/drug/similar` 응답의 값. 대신 `name`도 가능)
+- `status`: `ok`, `no_document`
+- `answer_status`: `ok`, `no_api_key`, `failed`
+
+<details>
+<summary>요청·응답 예시</summary>
+
+요청 예시 (`item_seq` 대신 `name`도 가능)
 
 ```json
-{"item_seq": "200902301", "question": "妊娠中でも飲めますか"}
+{"item_seq": "200704590", "question": "妊娠中でも使えますか"}
 ```
 
 응답 예시 (일부, API 키가 없는 경우)
@@ -140,89 +279,104 @@ python3 scripts/build_index.py
 }
 ```
 
-- `status`: `ok`, `no_document`
-- `answer_status`: `ok`, `no_api_key`, `failed`
+</details>
 
 ---
 
-## 설명서 질문(RAG) 구조와 성능
+## 설명서 질문(RAG) 구조
 
-한국 약의 허가문서(효능효과, 용법용량, 사용상의주의사항)를 조항 단위로 나눠 검색합니다. 성분 비교에는 관여하지 않습니다.
+한국 약의 허가문서(효능효과, 용법용량, 사용상의주의사항)를 조항 단위로 나눠, 질문과 가까운 부분을 찾아 답합니다.
 
-```text
-[준비] 식약처 허가문서 ─▶ 조항 단위 분할 ─▶ embeddinggemma-300m ─▶ 로컬 Qdrant 저장
-[질문] 일본어 질문 ─▶ 해당 약 문서에서 4개 조각 검색 ─▶ gemini-3.8-flash ─▶ 일본어 답변 + 한국어 원문
+```mermaid
+flowchart LR
+    subgraph P["준비"]
+        A["허가문서"] --> B["조항 단위 분할"] --> C["임베딩<br/>embeddinggemma-300m"] --> D[("벡터 DB<br/>Qdrant")]
+    end
+    subgraph Q["질문"]
+        E["일본어 질문"] --> F["그 약의 문서에서<br/>4개 조각 검색"] --> G["gemini-3.8-flash"] --> H["일본어 답변<br/>+ 한국어 원문"]
+    end
+    D --> F
 ```
 
-- **색인 규모**: 시연용 한국 약 62개, 653개 조각
-- **임베딩 / 벡터 DB**: `embeddinggemma-300m`(로컬 실행, API 키 불필요) / Qdrant 로컬 모드
-- **답변 모델**: `gemini-3.8-flash`, 검색한 조각만 근거로 작성하도록 지시
+- 임베딩 모델과 벡터 DB는 로컬에서 실행합니다.
+- 답변은 검색한 조각만 근거로 작성하도록 지시합니다.
 
-자체 평가 결과 (2026-11-27)
+### 레이어 구조
 
-- **검색 (Hit@4)**: 일본어 질문 12개를 제품별로 적용한 478건 중 98.1%에서 상위 4개 안에 정답 조항 포함 (무작위 54.1%)
-- **응답**: 시연용 20건 모두 응답, 대부분 2~4초 (첫 호출 7초)
-- **원문 대조**: 누락 1건, 부정확 2건 확인 (개발 중 대조, 약사 검수 전)
+자주 쓰는 약은 미리 색인하고, 나머지는 질문이 들어올 때 식약처에서 받아 추가합니다. 인터넷 검색은 쓰지 않습니다.
+
+```mermaid
+flowchart TD
+    Q["질문받은 약"] --> L1{"1층<br/>미리 색인된 약인가?"}
+    L1 -->|예| A["바로 검색해 답변"]
+    L1 -->|아니오| L2{"2층<br/>식약처 품목 31,813개에 있나?"}
+    L2 -->|예| B["식약처에서 설명서를 받아<br/>색인한 뒤 답변"]
+    L2 -->|아니오| L3["3층<br/>확인 불가, 약사에게 안내"]
+    B -.->|다음부터| A
+```
+
+| 레이어 | 대상 | 처리 | 속도 |
+| :--- | :--- | :--- | :--- |
+| 1층 | 미리 색인한 약 (현재 시연용 62개) | 바로 검색 | 빠름 |
+| 2층 | 31,813개 중 나머지 | 설명서를 받아 색인 | 처음 한 번 느림 |
+| 3층 | 목록에 없는 약 | 답을 만들지 않고 약사 확인 안내 | - |
+
+- 1층은 `scripts/build_index.py`로 만들어 둡니다. 대상은 `python3 scripts/fetch_kr_docs.py <품목기준코드>`로 늘립니다.
+- 약 안내(`/v1/drug/info`)는 색인을 쓰지 않고, 받은 설명서와 번역을 저장해 다시 씁니다.
 
 ---
 
 ## 연동 가이드
 
-```text
-LINE Webhook ─▶ 이미지 인식(OCR) ─▶ kusuri-drug (JSON) ─▶ 안내 카드
-```
+- 이미지는 받지 않습니다. 앞단에서 약 이름이나 품목기준코드를 전달합니다.
+- 약봉투 전문 대신 약 이름 목록(`drugs`)만 보냅니다. 전문(`text`)을 보내면 환자 이름이 약 이름으로 잘못 뽑힐 수 있습니다.
+- 후보가 여러 개면 하나를 골라 `item_seq`로 다시 호출합니다.
+- 처음에는 응답이 20초 안팎 걸릴 수 있어 제한 시간을 60초로 두었습니다.
+- 안내와 답변에는 식약처 원문 링크(`product.url`)와 안내 문구를 함께 표시합니다.
+- 번역할 때 허가문서 내용이, 질문할 때 제품명·질문·문서 발췌가 Google API로 전송됩니다.
+- 인증 기능이 없으므로 외부에 직접 공개하지 않습니다.
 
-- **글자 입력만**: 이미지는 받지 않습니다. 앞단에서 글자를 읽어 전달합니다.
-- **상태 저장 없음**: 사용자의 일본 약 목록은 호출하는 쪽이 보관하고 `my_jp`로 매번 보냅니다.
-- **성분표 비교**: `ingredients`만 보냅니다. `name`이 함께 있으면 제품명 조회가 우선이라 성분표를 쓰지 않을 수 있습니다.
-- **모호한 결과**: `ambiguous`면 `candidates` 중 하나를 골라 다시 호출합니다.
-- **중복 판정 해석**: `cannot_confirm`은 확인할 수 없다는 뜻이며, 겹치지 않음(`no_overlap_found`)과 다릅니다.
-- **원문 링크**: 설명서 답변을 보여 줄 때는 식약처 원문 링크(`product.url`)를 함께 표시합니다.
-- **외부 전송**: `GEMINI_API_KEY`가 설정되면 `question` 내용이 Google API로 전송됩니다.
-- **보안**: 인증 기능이 없으므로 외부에 직접 공개하지 않습니다.
-
----
-
-## LINE 봇 연동 코드
+### LINE 봇 연동 코드
 
 [clients/line-bot](clients/line-bot/)의 두 파일을 TypeScript 봇의 `src/`에 복사해 씁니다. `@line/bot-sdk`가 필요합니다.
 
 - `drug-client.ts`: API 호출. 서버 주소는 `KUSURI_DRUG_URL` (기본 `http://127.0.0.1:8100`)
 - `drug-messages.ts`: 응답 → 일본어 LINE 메시지, 버튼(postback) 해석
 
+<details>
+<summary>사용 예시 (TypeScript)</summary>
+
 ```ts
 import { createDrugClient } from "./drug-client.js";
-import { askMessage, errorMessage, parseDrugPostback, similarMessage } from "./drug-messages.js";
+import { errorMessage, infoMessage, parseDrugPostback, prescriptionMessage } from "./drug-messages.js";
 
 const drug = createDrugClient();
 
-/** 글자 메시지: 일본 약 이름 → 비슷한 한국 약 */
-async function onDrugName(name: string) {
+/** 사진에서 읽은 약 이름 목록 → 성분과 "説明を見る" 버튼 */
+async function onDrugNames(names: string[]) {
   try {
-    return similarMessage(await drug.similar({ name }));
+    return [prescriptionMessage(await drug.prescription({ drugs: names }))];
   } catch {
-    return errorMessage();
+    return [errorMessage()];
   }
 }
 
-/** 버튼: 제품 선택, 설명서 질문 */
+/** 버튼: 약 안내 (메시지가 여러 개일 수 있어 배열) */
 async function onPostback(data: string) {
   const action = parseDrugPostback(data);
-  if (action?.type === "pick") return onDrugName(action.name);
-  if (action?.type === "ask") {
-    // 질문 문장은 봇이 정하거나 사용자에게 받습니다
-    try {
-      return askMessage(await drug.ask({ item_seq: action.itemSeq, question: "どんな注意点がありますか" }));
-    } catch {
-      return errorMessage();
-    }
+  if (action?.type !== "info") return null; // "ask"는 질문을 받아 drug.ask()와 askMessage()로 처리
+  try {
+    return infoMessage(await drug.info({ item_seq: action.itemSeq }));
+  } catch {
+    return [errorMessage()];
   }
-  return null;
 }
 ```
 
-- `hello-bot` 구조에 넣으려면 답장을 만드는 부분(`decideReply`)이 비동기여야 합니다.
-- 이미지 인식, 사용자의 일본 약 저장, 처방전 후보 재선택은 봇에서 구현합니다.
+</details>
+
+- `hello-bot` 구조에 넣으려면 답장을 만드는 부분(`decideReply`)이 비동기이고 여러 메시지를 보낼 수 있어야 합니다.
+- 이미지 인식·매칭, 사용자의 질문 받기는 봇에서 구현합니다.
 
 ---
 
@@ -231,22 +385,24 @@ async function onPostback(data: string) {
 ```text
 ├── app/
 │   ├── main.py              # API 엔드포인트
-│   ├── similar_service.py   # 비슷한 한국 약 찾기
+│   ├── info.py              # 약 안내
+│   ├── permit.py            # 식약처 허가문서 받기
+│   ├── translate.py         # 번역과 검사
 │   ├── messages.py          # 한국어·일본어 안내 문구
-│   ├── prescription.py      # 처방전 성분 및 중복 확인
+│   ├── prescription.py      # 약 이름 목록 → 성분, 품목 확정
 │   ├── data/                # 약 데이터 조회
-│   ├── rules/               # 성분명 정규화, 순위 규칙
+│   ├── rules/               # 성분명 정규화, 이름 비교
 │   └── rag/                 # 허가문서 검색과 답변 생성
 ├── scripts/                 # 데이터 수집·변환, 색인 생성, 검사
 ├── seed/                    # 서비스 구동용 정제 데이터
-├── data/                    # 원본 데이터, 모델, 벡터 색인
+├── data/                    # 원본 데이터, 모델, 색인, 받은 설명서
 ├── tests/                   # 테스트
 ├── experiments/             # 검색 모델 비교
 ├── clients/line-bot/        # LINE 봇용 TypeScript 호출·메시지 코드
 └── docs/                    # API, RAG, 트러블슈팅 문서
 ```
 
-`data/models/`, `data/qdrant/`, 식약처 원본(`data/raw/mfds_permit.jsonl`)은 Git에서 제외합니다.
+`data/models/`, `data/qdrant/`, `data/permit/`, `data/info/`, 식약처 원본(`data/raw/mfds_permit.jsonl`)은 Git에서 제외합니다.
 
 ---
 
@@ -254,8 +410,6 @@ async function onPostback(data: string) {
 
 | 파일 | 설명 | 출처 |
 | :--- | :--- | :--- |
-| `seed/jp_otc.json` | 일본 일반의약품 4,193개 | [일본 후생노동성](https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000124853.html) |
-| `seed/jp_drugs.json` | 전체 성분을 확인한 일본 약 14개 | PMDA, 제조사 공식 사이트 |
 | `seed/kr_otc.json`, `seed/kr_rx.json` | 한국 일반의약품·전문의약품 | 식약처 (공공데이터포털 15095677) |
 | `seed/kr_docs.json` | 시연용 한국 약 62개의 허가문서 (653개 조각) | 식약처 |
 | `seed/ingredients.json` | 일·한·영 성분 이름 사전 | 자체 작성 (`scripts/ingredients_table.tsv`) |
@@ -269,8 +423,8 @@ rm -f data/raw/mfds_permit.jsonl && python3 scripts/fetch_kr_otc.py
 # 한국 약 허가문서 갱신 (.env에 MFDS_API_KEY 필요)
 python3 scripts/fetch_kr_docs.py
 
-# 성분 사전 수정 후 다시 빌드 (pip install -r requirements-dev.txt 필요)
-python3 scripts/build_ingredients.py && python3 scripts/build_jp_otc.py && python3 scripts/fetch_kr_otc.py --build
+# 성분 사전 수정 후 다시 빌드
+python3 scripts/build_ingredients.py && python3 scripts/fetch_kr_otc.py --build
 ```
 
 ---
@@ -279,8 +433,7 @@ python3 scripts/build_ingredients.py && python3 scripts/build_jp_otc.py && pytho
 
 ```bash
 python3 -m unittest                  # 기능 단위 테스트
-python3 scripts/eval_accuracy.py     # 매칭 정확도 평가 (data/raw/mfds_permit.jsonl 필요)
-python3 scripts/check_jp_manual.py   # 직접 추가한 일본 약 데이터 검사
+python3 scripts/eval_accuracy.py     # 약 이름·성분 확인 정확도 평가
 python3 experiments/exp_embed.py     # 검색 모델 비교 (모델 3개를 내려받아 오래 걸림)
 
 # LINE 연동 코드 (Node.js 20.12 이상)
@@ -289,19 +442,20 @@ cd clients/line-bot && npm ci && npm run typecheck && npm test
 
 ---
 
-## 관련 선행 연구
+## 제한 사항
 
-- 의약품 첨부문서에 TF-IDF를 적용해 유사 의약품을 분류한 연구가 있습니다. ([Kikuchi 외, 2018](https://www.jstage.jst.go.jp/article/jjdi/20/2/20_111/_article/), 초록 확인)
-- 유럽에서는 유효성분·함량·제형을 기준으로 같은 의약품을 식별하자는 제안이 있었습니다. ([Stroetmann, 2017](https://books.publisso.de/en/journals/mibe/volume13/mibe000176))
-
-이 모듈은 유효성분을 기준으로 비교하고 순위에 TF-IDF를 적용합니다. 위 연구의 방법을 구현하거나 검증한 것은 아니며, 함량 동등성과 순위의 임상적 적절성은 검증하지 않았습니다. 결과는 약사 확인용 참고 자료입니다.
+- AI 번역과 답변은 틀리거나 빠질 수 있으며 약사 검수를 받지 않았습니다.
+- 안내에는 부작용, 상호작용, 소아·고령자 항목이 포함되지 않습니다.
+- 성분 사전에 없는 성분은 원문 표기(대부분 영문)로 나옵니다.
+- 사진 인식, 약물 상호작용 검사, 약 추천은 지원하지 않습니다.
 
 ---
 
-## 제한 사항
+## 추후 작업 (미확정)
 
-- 대부분의 일본 약은 일부 성분만 공개 데이터에 있어 비교 결과는 참고용입니다.
-- 설명서 질문은 허가문서를 색인한 시연용 62개 제품만 가능합니다.
-- 답변은 주의사항이 빠지거나 부정확하게 번역될 수 있습니다.
-- 약물 상호작용(병용 금기) 검사, 약 추천, 일본 처방약, 한방약 비교는 지원하지 않습니다.
-- 로컬 환경까지만 확인했으며, Windows 실행, 배포, 실제 LINE 봇 연동은 아직 시험하지 않았습니다.
+팀 논의가 필요한 항목입니다.
+
+- 목록 보강: 새로 허가된 약은 식약처 API에서 이름으로 조회 (가능 여부 확인 필요)
+- 미리 색인할 약: 자주 쓰는 약 목록을 정해 1층에 추가
+- 입력 범위: 우선 약상자 등 의약품 사진만 받고, 약봉투는 개인정보 처리 방법을 정한 뒤 추가
+- 개인정보: 약봉투 전문을 받는 `text` 입력 제거, 사진 비저장, 사용 전 동의 안내

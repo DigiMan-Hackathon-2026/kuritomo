@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { createDrugClient, DrugApiError } from "../drug-client.js";
-import { askMessage, errorMessage, parseDrugPostback, prescriptionMessage, similarMessage } from "../drug-messages.js";
+import { askMessage, errorMessage, infoMessage, parseDrugPostback, prescriptionMessage } from "../drug-messages.js";
 
 const load = (name: string) => JSON.parse(readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), "utf8"));
 const actions = (m: { quickReply?: { items?: unknown[] } }) =>
@@ -17,58 +17,72 @@ function expectSendable(m: { text: string; quickReply?: { items?: unknown[] } })
   }
 }
 
-describe("similarMessage", () => {
-  it("lists ingredients in both languages and offers explanation buttons", () => {
-    const res = load("similar_full");
-    const m = similarMessage(res);
-    expectSendable(m);
-    expect(m.text).toContain("イブプロフェン（이부프로펜）");
-    expect(m.text).toContain(res.kr_similar[0].name);
-    expect(m.text).toContain("日本の薬の成分（全成分");
-    expect(m.text).toContain("薬剤師");
-    expect(parseDrugPostback(actions(m)[0]!.data)).toEqual({ type: "ask", itemSeq: res.kr_similar[0].item_seq });
+describe("infoMessage", () => {
+  const text = (ms: { text: string }[]) => ms.map((m) => m.text).join("\n");
+
+  it("shows ingredients, efficacy and every caution line", () => {
+    const res = load("info_ok");
+    const ms = infoMessage(res);
+    ms.forEach(expectSendable);
+    expect(ms.length).toBeLessThanOrEqual(5);
+    for (const c of res.cautions) for (const line of c.items) expect(text(ms)).toContain(line);
+    expect(text(ms)).toContain("【成分】");
+    expect(text(ms)).toContain("【効能】");
+    expect(ms.at(-1)!.text).toContain(res.product.url);
+    expect(parseDrugPostback(actions(ms.at(-1)!)[0]!.data)).toEqual({ type: "ask", itemSeq: res.product.item_seq });
   });
 
-  it("shows the Japanese caveat when ingredients are incomplete", () => {
-    for (const name of ["similar_partial", "similar_panel_unknown"]) {
-      const res = load(name);
-      const m = similarMessage(res);
-      expectSendable(m);
-      expect(m.text).not.toContain("成分の構成が同じ");
-      expect(m.text).toContain(res.notes_ja[0]);
-    }
+  it("splits long documents and says so when something is left out", () => {
+    const res = load("info_ok");
+    res.cautions[0].items = Array.from({ length: 60 }, (_, i) => `${i}:${"長".repeat(200)}`);
+    const split = infoMessage(res);
+    split.forEach(expectSendable);
+    expect(split.length).toBeGreaterThan(1);
+    expect(text(split)).toContain("59:長");
+    expect(text(split)).not.toContain("全部表示できていません");
+
+    res.cautions[0].items = Array.from({ length: 300 }, (_, i) => `${i}:${"長".repeat(200)}`);
+    const cut = infoMessage(res);
+    cut.forEach(expectSendable);
+    expect(cut.length).toBe(5);
+    expect(cut.at(-1)!.text).toContain("全部表示できていません");
+    expect(cut.at(-1)!.text).toContain(res.product.url);
   });
 
-  it("asks which product when ambiguous", () => {
-    const res = load("similar_ambiguous");
-    const m = similarMessage(res);
-    expectSendable(m);
-    expect(parseDrugPostback(actions(m)[0]!.data)).toEqual({ type: "pick", name: res.candidates[0] });
-    expect(parseDrugPostback(actions(m).at(-1)!.data)).toEqual({ type: "none" });
+  it("falls back to the Korean source when translation fails", () => {
+    const res = load("info_ok");
+    Object.assign(res, { translation: "failed", efficacy: null, cautions: null });
+    expect(text(infoMessage(res))).toContain(res.source.cautions[0].items[0]);
   });
 
-  it("handles not found and crude-only products", () => {
-    for (const name of ["similar_not_found", "similar_crude"]) expectSendable(similarMessage(load(name)));
-    expect(similarMessage(load("similar_crude")).text).toContain("漢方薬");
+  it("lets the user pick a product", () => {
+    const res = load("info_ambiguous");
+    const [m] = infoMessage(res);
+    expectSendable(m!);
+    expect(parseDrugPostback(actions(m!)[0]!.data)).toEqual({ type: "info", itemSeq: res.candidates[0].item_seq });
   });
 
-  it("stays within the text limit and keeps the footer", () => {
-    const res = load("similar_full");
-    res.kr_similar[0].extra_unknown = Array.from({ length: 900 }, (_, i) => `성분${i}😀`);
-    const m = similarMessage(res);
-    expectSendable(m);
-    expect(m.text.endsWith("薬剤師に見せてください。")).toBe(true);
-    expect(m.text.isWellFormed()).toBe(true);
+  it("handles products that cannot be identified", () => {
+    for (const name of ["info_no_product", "info_not_found"]) infoMessage(load(name)).forEach(expectSendable);
   });
 });
 
 describe("prescriptionMessage", () => {
-  it("reports duplicates without calling anything safe", () => {
-    const m = prescriptionMessage(load("prescription_duplicate"));
+  it("offers an explanation button per drug", () => {
+    const res = load("prescription_bag");
+    const m = prescriptionMessage(res);
     expectSendable(m);
-    expect(m.text).toContain("同じ成分があります");
-    expect(m.text).toContain("確認できていない成分もあります");
     expect(m.text).not.toContain("安全");
+    expect(parseDrugPostback(actions(m)[0]!.data)).toEqual({ type: "info", itemSeq: res.drugs[0].item_seq });
+  });
+
+  it("stays within the text limit and keeps the footer", () => {
+    const res = load("prescription_bag");
+    res.drugs[0].unrecognized_ingredients = Array.from({ length: 900 }, (_, i) => `성분${i}😀`);
+    const m = prescriptionMessage(res);
+    expectSendable(m);
+    expect(m.text.endsWith("薬剤師さんに見せてくださいね。")).toBe(true);
+    expect(m.text.isWellFormed()).toBe(true);
   });
 
   it("handles an unreadable prescription", () => {
@@ -107,16 +121,16 @@ describe("createDrugClient", () => {
       baseUrl: "http://example.test/",
       fetch: async (url, init) => {
         seen.push(`${String(url)} ${String(init?.body)}`);
-        return new Response(JSON.stringify(load("similar_not_found")));
+        return new Response(JSON.stringify(load("info_not_found")));
       },
     });
-    expect((await ok.similar({ name: "x" })).status).toBe("not_found");
-    expect(seen).toEqual(['http://example.test/v1/drug/similar {"name":"x"}']);
+    expect((await ok.info({ name: "x" })).status).toBe("not_found");
+    expect(seen).toEqual(['http://example.test/v1/drug/info {"name":"x"}']);
 
     const unavailable = createDrugClient({ fetch: async () => new Response("", { status: 503 }) });
     await expect(unavailable.ask({ question: "q" })).rejects.toMatchObject({ status: 503 });
     const offline = createDrugClient({ fetch: async () => Promise.reject(new Error("offline")) });
-    await expect(offline.similar({ name: "x" })).rejects.toBeInstanceOf(DrugApiError);
+    await expect(offline.info({ name: "x" })).rejects.toBeInstanceOf(DrugApiError);
   });
 
   it("ignores postbacks from other features", () => {

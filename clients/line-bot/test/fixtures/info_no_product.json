@@ -1,0 +1,17 @@
+{
+    "status": "no_product",
+    "input": "세파클러캡슐250mg",
+    "ingredients": [
+        {
+            "code": "cefaclor",
+            "ko": "세파클러",
+            "ja": "セファクロル",
+            "en": "Cefaclor",
+            "cls": "antibiotic"
+        }
+    ],
+    "message": {
+        "ja": "成分は分かりましたが、製品を特定できませんでした。薬剤師さんに確認してください。",
+        "ko": "성분은 알았지만 제품을 특정하지 못했습니다. 약사에게 확인하세요."
+    }
+}

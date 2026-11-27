@@ -1,0 +1,89 @@
+{
+    "status": "ok",
+    "drugs": [
+        {
+            "item_seq": "202106092",
+            "input": "타이레놀정500mg",
+            "status": "found",
+            "matched_by": "product_name",
+            "name": "타이레놀정500밀리그람(아세트아미노펜)",
+            "ingredients": [
+                {
+                    "code": "acetaminophen",
+                    "ko": "아세트아미노펜",
+                    "ja": "アセトアミノフェン",
+                    "en": "Acetaminophen",
+                    "cls": "analgesic"
+                }
+            ],
+            "unrecognized_ingredients": [],
+            "complete": true,
+            "amounts": {
+                "acetaminophen": "500mg"
+            },
+            "per": null
+        },
+        {
+            "item_seq": "200704590",
+            "input": "펠루비정",
+            "status": "found",
+            "matched_by": "product_name",
+            "name": "펠루비정(펠루비프로펜)",
+            "ingredients": [],
+            "unrecognized_ingredients": [
+                "Pelubiprofen"
+            ],
+            "complete": false,
+            "amounts": null,
+            "per": null
+        },
+        {
+            "input": "록소닌정",
+            "status": "ambiguous",
+            "candidates": [
+                "록소페닌정(록소프로펜나트륨수화물)",
+                "록소날정(록소프로펜나트륨수화물)",
+                "록소론정(록소프로펜나트륨수화물)",
+                "록소앤정(록소프로펜나트륨수화물)",
+                "록소원정(록소프로펜나트륨)"
+            ],
+            "total": 5,
+            "candidate_items": [
+                {
+                    "item_seq": "201902374",
+                    "name": "록소페닌정(록소프로펜나트륨수화물)",
+                    "company": "지엘팜텍(주)"
+                },
+                {
+                    "item_seq": "200301612",
+                    "name": "록소날정(록소프로펜나트륨수화물)",
+                    "company": "경동제약(주)"
+                },
+                {
+                    "item_seq": "200402487",
+                    "name": "록소론정(록소프로펜나트륨수화물)",
+                    "company": "(주)팜젠사이언스"
+                },
+                {
+                    "item_seq": "201603552",
+                    "name": "록소앤정(록소프로펜나트륨수화물)",
+                    "company": "동성제약(주)"
+                },
+                {
+                    "item_seq": "202002380",
+                    "name": "록소원정(록소프로펜나트륨)",
+                    "company": "대원바이오텍주식회사"
+                }
+            ]
+        }
+    ],
+    "source": "식약처 의약품 제품 허가정보",
+    "notes": [
+        "읽은 약의 개수가 맞는지 확인해 주세요.",
+        "성분을 확인하지 못한 약이 있습니다."
+    ],
+    "notes_ja": [
+        "読み取ったお薬の数が合っているか確認してくださいね。",
+        "成分を確認できない薬があります。"
+    ]
+}

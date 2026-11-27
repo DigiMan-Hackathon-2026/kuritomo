@@ -1,7 +1,7 @@
 """scripts/ingredients_table.tsv → seed/ingredients.json
 
 열: code · ja · en(INN) · ko · cls · flags(crude,carry) · en_aliases(;) · ja_aliases(;) · ko_aliases(;)
-실행: python scripts/build_ingredients.py && python scripts/build_jp_otc.py && python scripts/fetch_kr_otc.py --build
+실행: python scripts/build_ingredients.py && python scripts/fetch_kr_otc.py --build
 """
 import json
 from pathlib import Path

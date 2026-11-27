@@ -31,7 +31,7 @@ BASE = "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08"
 OP = "getDrugPrdtPrmsnDtlInq08"
 RAW = ROOT / "data/raw/mfds_permit.jsonl"
 DST = ROOT / "seed/kr_otc.json"
-DST_RX = ROOT / "seed/kr_rx.json"      # 처방전에서 찾기 위한 전문의약품 전체
+DST_RX = ROOT / "seed/kr_rx.json"      # 약 이름 확인에 쓰는 전문의약품 전체
 RX_FIELDS = ["key", "name", "company", "form", "ingredients", "ingredients_raw", "unmapped", "amounts", "per"]
 KEEP = ["ITEM_SEQ", "ITEM_NAME", "ITEM_ENG_NAME", "ENTP_NAME", "ETC_OTC_CODE", "MAKE_MATERIAL_FLAG",
         "CANCEL_NAME", "MAIN_ITEM_INGR", "MAIN_INGR_ENG", "MATERIAL_NAME", "TOTAL_CONTENT",

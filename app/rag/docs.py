@@ -5,7 +5,6 @@ import xml.etree.ElementTree as ET
 
 SECTIONS = {"EE": ("EE_DOC_DATA", "효능효과"), "UD": ("UD_DOC_DATA", "용법용량"), "NB": ("NB_DOC_DATA", "사용상의주의사항")}
 LIMIT = 450   # 글자 수. 임베딩 모델 입력(512 토큰) 안에 들어오는 크기
-URL = "https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq={}"
 
 
 def _clean(s: str | None) -> str:

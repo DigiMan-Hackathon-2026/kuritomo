@@ -17,10 +17,5 @@ def ingredients() -> dict:
 
 
 @lru_cache
-def jp_drugs() -> dict:
-    return _load("jp_drugs.json")
-
-
-@lru_cache
 def kr_drugs() -> dict:
     return _load("kr_drugs.json")

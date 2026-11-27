@@ -84,23 +84,7 @@ def normalize(name: str) -> str | None:
     return None
 
 
-def normalize_all(names: list[str]) -> list[str]:
-    seen, out = set(), []
-    for c in (normalize(n) for n in names):
-        if c and c not in seen:
-            seen.add(c)
-            out.append(c)
-    return out
-
-
 def split_ingredients(text: str) -> list[str]:
     """'アセトアミノフェン、クロルフェニラミン' / 'Acetaminophen|Caffeine' / '[M1]아세트…/[M2]카페인' 분리."""
     parts = re.split(r"[、,，;|/]|\s{2,}", text or "")
     return [p.strip() for p in parts if p.strip()]
-
-
-def split_panel(names: list[str] | None) -> list[str]:
-    """성분표 입력을 한 성분씩 나눈다. 한 문자열에 여러 성분이 붙어 오면 모르는 성분이 가려지기 때문.
-    숫자 사이의 쉼표(1,000mg)와 '/'(mg/錠)는 나누지 않는다."""
-    parts = (p.strip() for n in names or [] for p in re.split(r"[、;；|\n]|(?<!\d)[,，]|[,，](?!\d)", n))
-    return [p for p in parts if p]

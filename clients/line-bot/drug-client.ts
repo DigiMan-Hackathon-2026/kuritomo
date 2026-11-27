@@ -1,4 +1,4 @@
-/** kusuri-drug API 호출. 응답 타입은 이 봇에서 쓰는 필드만 적었다 (전체는 docs/similar.md, docs/rag.md). */
+/** kusuri-drug API 호출. 응답 타입은 이 봇에서 쓰는 필드만 적었다 (전체는 docs/prescription.md, docs/info.md, docs/rag.md). */
 
 export interface Ingredient {
   code: string;
@@ -7,53 +7,16 @@ export interface Ingredient {
   en: string;
 }
 
-export interface KrDrug {
-  item_seq: string;
-  name: string;
-  company?: string;
-  form?: string | null;
-  form_match: boolean | null;
-  tier: "same" | "main";
-  matched: Ingredient[];
-  missing: Ingredient[];
-  extra: Ingredient[];
-  extra_unknown: string[];
-  caveat_ja?: string;
-  amounts?: Record<string, string> | null;
-  per?: string | null;
-  same_composition: { count: number; names: string[] };
-}
-
-export interface SameClassDrug {
-  item_seq: string;
-  name: string;
-  kr_ingredients: Ingredient[];
-}
-
-export interface JpDrug {
-  name?: string | null;
-  ingredients_scope: "full" | "selfmed_only" | "input" | "none";
-  ingredients?: (Ingredient & { amount?: string | null })[];
-  basis?: string | null;
-  carry_candidates?: string[];
-}
-
 export interface Bilingual {
   ja: string;
   ko: string;
 }
 
-export type SimilarResponse =
-  | { status: "ambiguous"; candidates: string[]; total: number; message: Bilingual }
-  | { status: "not_found"; message: Bilingual }
-  | {
-      status: "ok" | "no_ingredients" | "unsupported_crude";
-      jp?: JpDrug;
-      kr_similar: KrDrug[];
-      kr_same_class: SameClassDrug[];
-      kr_rx_same?: { name: string }[];
-      notes_ja?: string[];
-    };
+export interface Candidate {
+  item_seq: string;
+  name: string;
+  company?: string | null;
+}
 
 export interface PrescriptionDrug {
   input: string;
@@ -62,24 +25,14 @@ export interface PrescriptionDrug {
   ingredients?: Ingredient[];
   unrecognized_ingredients?: string[];
   candidates?: string[];
+  /** 품목이 하나로 정해지면 item_seq, 아니면 candidate_items에서 고른다. */
+  item_seq?: string | null;
+  candidate_items?: Candidate[];
 }
-
-export type OverlapStatus = "duplicate" | "same_class" | "no_overlap_found" | "cannot_confirm" | "not_checked";
 
 export type PrescriptionResponse =
   | { status: "no_drugs"; message: Bilingual }
-  | {
-      status: "ok";
-      drugs: PrescriptionDrug[];
-      my_jp: PrescriptionDrug[];
-      overlap: {
-        status: OverlapStatus;
-        complete: boolean;
-        duplicates: { ingredient: Ingredient; kr_drug: string; jp_drug: string }[];
-        same_class: { kr_drug: string; kr_ingredient: Ingredient; jp_drug: string; jp_ingredient: Ingredient }[];
-      };
-      notes_ja: string[];
-    };
+  | { status: "ok"; drugs: PrescriptionDrug[]; notes_ja: string[] };
 
 export type AskResponse =
   | { status: "no_document"; message: Bilingual }
@@ -91,18 +44,56 @@ export type AskResponse =
       sources: { n: number; section: string; title: string; text: string }[];
     };
 
-export interface SimilarInput {
-  jan?: string;
+export type CautionKind = "warning" | "do_not" | "consult" | "pregnancy";
+
+export interface Caution {
+  kind: CautionKind;
+  title: string;
+  items: string[];
+}
+
+export interface InfoProduct {
+  item_seq: string;
+  name: string;
+  company?: string | null;
+  url: string;
+}
+
+export type InfoResponse =
+  | { status: "ambiguous"; candidates: Candidate[]; total: number; message: Bilingual }
+  | { status: "no_product"; ingredients: Ingredient[]; message: Bilingual }
+  | { status: "not_found"; message: Bilingual }
+  | {
+      status: "no_document";
+      product: InfoProduct;
+      ingredients: Ingredient[];
+      unrecognized_ingredients: string[];
+      message: Bilingual;
+    }
+  | {
+      status: "ok";
+      product: InfoProduct;
+      ingredients: Ingredient[];
+      unrecognized_ingredients: string[];
+      amounts?: Record<string, string> | null;
+      per?: string | null;
+      translation: "ok" | "no_api_key" | "failed";
+      /** 번역하지 못하면 null. 그때는 source(한국어 원문)를 쓴다. */
+      efficacy: string[] | null;
+      cautions: Caution[] | null;
+      source: { efficacy: string[]; cautions: Caution[] };
+      omitted: string[];
+      notes_ja: string[];
+    };
+
+export interface InfoInput {
+  item_seq?: string;
   name?: string;
-  ingredients?: string[];
-  form?: string;
 }
 
 export interface PrescriptionInput {
   drugs?: string[];
   text?: string;
-  my_jp?: string[];
-  my_jp_ingredients?: string[];
 }
 
 export interface AskInput {
@@ -125,14 +116,14 @@ export class DrugApiError extends Error {
 export interface DrugClientOptions {
   /** 기본값: KUSURI_DRUG_URL 환경 변수, 없으면 http://127.0.0.1:8100 */
   baseUrl?: string;
-  /** 설명서 질문은 몇 초 걸린다. */
+  /** 기본값 60초. 처음 보는 약은 설명서를 받아 번역하느라 20초 안팎이 걸린다. */
   timeoutMs?: number;
   fetch?: typeof fetch;
 }
 
 export function createDrugClient(options: DrugClientOptions = {}) {
   const baseUrl = (options.baseUrl ?? process.env.KUSURI_DRUG_URL ?? "http://127.0.0.1:8100").replace(/\/+$/, "");
-  const timeoutMs = options.timeoutMs ?? 20_000;
+  const timeoutMs = options.timeoutMs ?? 60_000;
   const doFetch = options.fetch ?? fetch;
 
   async function post<T>(path: string, body: unknown): Promise<T> {
@@ -152,7 +143,7 @@ export function createDrugClient(options: DrugClientOptions = {}) {
   }
 
   return {
-    similar: (input: SimilarInput) => post<SimilarResponse>("/v1/drug/similar", input),
+    info: (input: InfoInput) => post<InfoResponse>("/v1/drug/info", input),
     prescription: (input: PrescriptionInput) => post<PrescriptionResponse>("/v1/drug/prescription", input),
     ask: (input: AskInput) => post<AskResponse>("/v1/drug/ask", input),
   };

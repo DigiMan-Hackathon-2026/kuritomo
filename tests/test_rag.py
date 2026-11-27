@@ -4,6 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from app import permit, prescription
 from app.rag import answer, docs, service
 
 XML = """<DOC title="사용상의주의사항" type="NB"><SECTION title="">
@@ -91,6 +92,14 @@ class ServiceTest(unittest.TestCase):
 
     def test_name_without_parentheses(self):
         self.assertEqual(service.ask("보관", name="가나정")["product"]["item_seq"], "1")
+
+    def test_product_without_prepared_document_is_added_on_demand(self):
+        item = {"EE_DOC_DATA": '<DOC><SECTION><ARTICLE title="보관 두통" /></SECTION></DOC>'}
+        with mock.patch.object(prescription, "product", return_value={"key": "7", "name": "마바정"}), \
+                mock.patch.object(permit, "get", return_value=item):
+            for _ in range(2):   # 두 번 물어도 조각이 중복되지 않는다
+                r = service.ask("보관", item_seq="7")
+                self.assertEqual([s["text"] for s in r["sources"]], ["보관 두통"])
 
     def test_unknown_product(self):
         for kw in ({"item_seq": "9"}, {"name": "가나"}, {}):

@@ -9,3 +9,5 @@ node_modules/
 data/raw/mfds_permit.jsonl
 data/models/
 data/qdrant/
+data/permit/
+data/info/
