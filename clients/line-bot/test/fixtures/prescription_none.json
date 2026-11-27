@@ -1,0 +1,10 @@
+{
+ "status": "no_drugs",
+ "drugs": [],
+ "my_jp": [],
+ "overlap": null,
+ "message": {
+  "ja": "薬の名前が読み取れませんでした",
+  "ko": "약 이름을 읽지 못했습니다"
+ }
+}

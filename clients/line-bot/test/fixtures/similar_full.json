@@ -1,0 +1,475 @@
+{
+ "status": "ok",
+ "compared": [
+  {
+   "code": "ibuprofen",
+   "en": "Ibuprofen",
+   "ko": "이부프로펜",
+   "ja": "イブプロフェン",
+   "weight": 4.75
+  },
+  {
+   "code": "apronalide",
+   "en": "Apronalide",
+   "ko": "알릴이소프로필아세틸요소",
+   "ja": "アリルイソプロピルアセチル尿素",
+   "weight": 8.84
+  },
+  {
+   "code": "caffeine",
+   "en": "Caffeine",
+   "ko": "카페인",
+   "ja": "カフェイン",
+   "weight": 4.1
+  }
+ ],
+ "skipped_crude": [],
+ "kr_similar": [
+  {
+   "item_seq": "200902301",
+   "name": "그날엔정",
+   "company": "경동제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "ibuprofen": "75mg",
+    "apronalide": "30mg",
+    "caffeine": "40mg"
+   },
+   "per": "이 약 1정(215밀리그램) 중",
+   "tier": "same",
+   "score": 1.0,
+   "primary_match": true,
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン",
+     "weight": 4.75
+    },
+    {
+     "code": "apronalide",
+     "en": "Apronalide",
+     "ko": "알릴이소프로필아세틸요소",
+     "ja": "アリルイソプロピルアセチル尿素",
+     "weight": 8.84
+    },
+    {
+     "code": "caffeine",
+     "en": "Caffeine",
+     "ko": "카페인",
+     "ja": "カフェイン",
+     "weight": 4.1
+    }
+   ],
+   "crude_also": [],
+   "missing": [],
+   "extra": [],
+   "extra_unknown": [],
+   "same_composition": {
+    "count": 0,
+    "names": []
+   }
+  },
+  {
+   "item_seq": "200906330",
+   "name": "그날엔큐정",
+   "company": "경동제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "ibuprofen": "75mg",
+    "apronalide": "30mg",
+    "caffeine": "40mg"
+   },
+   "per": "이 약 1정(324.82밀리그램) 중",
+   "tier": "main",
+   "score": 0.936,
+   "primary_match": true,
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン",
+     "weight": 4.75
+    },
+    {
+     "code": "apronalide",
+     "en": "Apronalide",
+     "ko": "알릴이소프로필아세틸요소",
+     "ja": "アリルイソプロピルアセチル尿素",
+     "weight": 8.84
+    },
+    {
+     "code": "caffeine",
+     "en": "Caffeine",
+     "ko": "카페인",
+     "ja": "カフェイン",
+     "weight": 4.1
+    }
+   ],
+   "crude_also": [],
+   "missing": [],
+   "extra": [
+    {
+     "code": "magnesium_oxide",
+     "en": "Magnesium Oxide",
+     "ko": "산화마그네슘",
+     "ja": "酸化マグネシウム"
+    }
+   ],
+   "extra_unknown": [],
+   "same_composition": {
+    "count": 0,
+    "names": []
+   }
+  },
+  {
+   "item_seq": "202301573",
+   "name": "이프펜정",
+   "company": "한국신텍스제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "ibuprofen": "400mg",
+    "caffeine": "50mg"
+   },
+   "per": null,
+   "tier": "main",
+   "score": 0.579,
+   "primary_match": true,
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン",
+     "weight": 4.75
+    },
+    {
+     "code": "caffeine",
+     "en": "Caffeine",
+     "ko": "카페인",
+     "ja": "カフェイン",
+     "weight": 4.1
+    }
+   ],
+   "crude_also": [],
+   "missing": [
+    {
+     "code": "apronalide",
+     "en": "Apronalide",
+     "ko": "알릴이소프로필아세틸요소",
+     "ja": "アリルイソプロピルアセチル尿素"
+    }
+   ],
+   "extra": [],
+   "extra_unknown": [],
+   "same_composition": {
+    "count": 0,
+    "names": []
+   }
+  },
+  {
+   "item_seq": "197700120",
+   "name": "부루펜정200밀리그램(이부프로펜)",
+   "company": "삼일제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "ibuprofen": "200mg"
+   },
+   "per": "1정(약 339.9mg) 중",
+   "tier": "main",
+   "score": 0.439,
+   "primary_match": true,
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン",
+     "weight": 4.75
+    }
+   ],
+   "crude_also": [],
+   "missing": [
+    {
+     "code": "apronalide",
+     "en": "Apronalide",
+     "ko": "알릴이소프로필아세틸요소",
+     "ja": "アリルイソプロピルアセチル尿素"
+    },
+    {
+     "code": "caffeine",
+     "en": "Caffeine",
+     "ko": "카페인",
+     "ja": "カフェイン"
+    }
+   ],
+   "extra": [],
+   "extra_unknown": [],
+   "same_composition": {
+    "count": 82,
+    "names": [
+     "넬슨이부프로펜정200밀리그램(이부프로펜)",
+     "리도펜연질캡슐(이부프로펜)",
+     "스로펜정(이부프로펜) 수출명:Korus Ibuprofen Tab."
+    ]
+   }
+  },
+  {
+   "item_seq": "202502420",
+   "name": "판피린타임이부노즈시럽",
+   "company": "동아제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "ibuprofen": "150mg",
+    "caffeine": "30mg"
+   },
+   "per": null,
+   "tier": "main",
+   "score": 0.384,
+   "primary_match": true,
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン",
+     "weight": 4.75
+    },
+    {
+     "code": "caffeine",
+     "en": "Caffeine",
+     "ko": "카페인",
+     "ja": "カフェイン",
+     "weight": 4.1
+    }
+   ],
+   "crude_also": [],
+   "missing": [
+    {
+     "code": "apronalide",
+     "en": "Apronalide",
+     "ko": "알릴이소프로필아세틸요소",
+     "ja": "アリルイソプロピルアセチル尿素"
+    }
+   ],
+   "extra": [
+    {
+     "code": "chlorpheniramine",
+     "en": "Chlorpheniramine",
+     "ko": "클로르페니라민",
+     "ja": "クロルフェニラミン"
+    },
+    {
+     "code": "methylephedrine",
+     "en": "Methylephedrine",
+     "ko": "메틸에페드린",
+     "ja": "メチルエフェドリン"
+    },
+    {
+     "code": "pseudoephedrine",
+     "en": "Pseudoephedrine",
+     "ko": "슈도에페드린",
+     "ja": "プソイドエフェドリン"
+    }
+   ],
+   "extra_unknown": [],
+   "same_composition": {
+    "count": 0,
+    "names": []
+   }
+  }
+ ],
+ "kr_same_class": [
+  {
+   "item_seq": "197500016",
+   "name": "낙센정(나프록센)",
+   "company": "(주)종근당",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "naproxen": "250mg"
+   },
+   "per": "이 약 1정(267 mg) 중",
+   "tier": "class",
+   "score": 0.134,
+   "classes": [
+    "nsaid"
+   ],
+   "kr_ingredients": [
+    {
+     "code": "naproxen",
+     "en": "Naproxen",
+     "ko": "나프록센",
+     "ja": "ナプロキセン"
+    }
+   ],
+   "same_composition": {
+    "count": 64,
+    "names": [
+     "아나프록스정(나프록센나트륨)",
+     "아낙스정(나프록센나트륨)",
+     "알삭센정(나프록센나트륨)"
+    ]
+   }
+  },
+  {
+   "item_seq": "198300389",
+   "name": "삼아탄툼액(벤지다민염산염)",
+   "company": "삼아제약(주)",
+   "form": null,
+   "form_match": null,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "benzydamine": "150mg"
+   },
+   "per": "이 약 100mL 중",
+   "tier": "class",
+   "score": 0.134,
+   "classes": [
+    "nsaid"
+   ],
+   "kr_ingredients": [
+    {
+     "code": "benzydamine",
+     "en": "Benzydamine",
+     "ko": "벤지다민",
+     "ja": "ベンジダミン"
+    }
+   ],
+   "same_composition": {
+    "count": 6,
+    "names": [
+     "안티스액(벤지다민염산염)",
+     "탄툼베르데네뷸라이저(벤지다민염산염)",
+     "예나젠질용액0.1%(벤지다민염산염)"
+    ]
+   }
+  },
+  {
+   "item_seq": "198400830",
+   "name": "크로낙정(클로닉신리시네이트)",
+   "company": "영일제약(주)",
+   "form": "oral",
+   "form_match": true,
+   "source": "식약처 의약품 제품 허가정보",
+   "verified": true,
+   "amounts": {
+    "clonixin": "125mg"
+   },
+   "per": null,
+   "tier": "class",
+   "score": 0.134,
+   "classes": [
+    "nsaid"
+   ],
+   "kr_ingredients": [
+    {
+     "code": "clonixin",
+     "en": "Clonixin",
+     "ko": "클로닉신",
+     "ja": "クロニキシン"
+    }
+   ],
+   "same_composition": {
+    "count": 28,
+    "names": [
+     "디크로닉정(클로닉신리시네이트)",
+     "노리스정(클로닉신리시네이트)",
+     "크록신정250밀리그램(클로닉신리시네이트)(수출명: 돌핀정)"
+    ]
+   }
+  }
+ ],
+ "kr_rx_same": [
+  {
+   "name": "동광이부프로펜주",
+   "company": "동광제약(주)",
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン"
+    }
+   ]
+  },
+  {
+   "name": "삼성이부프로펜프리믹스주",
+   "company": "삼성제약(주)",
+   "matched": [
+    {
+     "code": "ibuprofen",
+     "en": "Ibuprofen",
+     "ko": "이부프로펜",
+     "ja": "イブプロフェン"
+    }
+   ]
+  }
+ ],
+ "jp": {
+  "name": "イブA錠",
+  "maker": "エスエス製薬株式会社",
+  "form": "oral",
+  "ingredients": [
+   {
+    "code": "ibuprofen",
+    "ja": "イブプロフェン",
+    "en": "Ibuprofen",
+    "ko": "이부프로펜",
+    "amount": "150mg",
+    "crude": false
+   },
+   {
+    "code": "apronalide",
+    "ja": "アリルイソプロピルアセチル尿素",
+    "en": "Apronalide",
+    "ko": "알릴이소프로필아세틸요소",
+    "amount": "60mg",
+    "crude": false
+   },
+   {
+    "code": "caffeine",
+    "ja": "カフェイン",
+    "en": "Caffeine",
+    "ko": "카페인",
+    "amount": "80mg",
+    "crude": false
+   }
+  ],
+  "basis": "2錠中",
+  "ingredients_ja": [
+   "イブプロフェン",
+   "アリルイソプロピルアセチル尿素",
+   "無水カフェイン"
+  ],
+  "ingredients_scope": "full",
+  "note": null,
+  "source": "厚生労働省 セルフメディケーション税制対象品目一覧 R8.11 + エスエス製薬 公式サイト (2026-11-27 확인)",
+  "source_url": "https://www.ssp.co.jp/product/detail/evea/",
+  "carry_candidates": []
+ },
+ "matched_by": "name_exact",
+ "kr_source": "식약처 의약품 제품 허가정보",
+ "notes": [],
+ "notes_ja": []
+}

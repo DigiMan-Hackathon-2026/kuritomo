@@ -1,0 +1,9 @@
+{
+  "name": "kusuri-drug-line-client",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20.12" },
+  "scripts": { "typecheck": "tsc --noEmit", "test": "vitest run" },
+  "dependencies": { "@line/bot-sdk": "^11.4.0" },
+  "devDependencies": { "@types/node": "^22.20.7", "typescript": "^7.0.2", "vitest": "^5.1.2" }
+}

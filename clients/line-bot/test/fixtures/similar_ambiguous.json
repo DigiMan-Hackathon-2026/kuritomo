@@ -1,0 +1,12 @@
+{
+ "status": "ambiguous",
+ "candidates": [
+  "ヒフールER軟膏"
+ ],
+ "total": 1,
+ "reason": "fuzzy",
+ "message": {
+  "ja": "この製品ですか？",
+  "ko": "이 제품이 맞나요?"
+ }
+}

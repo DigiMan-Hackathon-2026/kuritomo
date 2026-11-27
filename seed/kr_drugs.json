@@ -1,0 +1,155 @@
+{
+  "_note": "한국 약 데모 seed. 식약처 API 키를 받으면 scripts/fetch_kr_otc.py 로 seed/kr_otc.json(일반의약품 전체)을 만들고 그걸 우선 사용한다. rx=전문의약품, otc=일반의약품. verified=false 는 식약처 원문 대조 전.",
+  "loxo": {
+    "ko": "록소프로펜나트륨정 60mg",
+    "ja": "ロキソプロフェンNa錠60mg",
+    "rx": true,
+    "aliases": [
+      "록소프로펜"
+    ],
+    "ingredients": [
+      {
+        "name": "록소프로펜나트륨수화물",
+        "amount": "68.1mg (록소프로펜나트륨으로서 60mg)"
+      }
+    ],
+    "efficacy": {
+      "ko": "수술 후, 외상 후 및 발치 후의 진통·소염",
+      "ja": "手術・外傷・抜歯のあとの痛みと炎症をおさえる薬（解熱鎮痛薬）"
+    },
+    "caution": {
+      "ko": "위장장애가 나타날 수 있으므로 공복 시 복용을 피한다",
+      "ja": "胃腸障害が出ることがあるため、空腹時は避けて飲みます"
+    },
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false,
+    "form": "oral"
+  },
+  "reba": {
+    "ko": "레바미피드정 100mg",
+    "ja": "レバミピド錠100mg",
+    "rx": true,
+    "aliases": [
+      "레바미피드"
+    ],
+    "ingredients": [
+      {
+        "name": "레바미피드",
+        "amount": "100mg"
+      }
+    ],
+    "efficacy": {
+      "ko": "위궤양, 급성위염·만성위염의 급성악화기 위점막병변의 개선",
+      "ja": "胃の粘膜を守る薬。痛み止めといっしょに出されることが多い"
+    },
+    "caution": {
+      "ko": "드물게 발진, 가려움 등 과민증상이 나타날 수 있다",
+      "ja": "まれに発疹・かゆみなどの過敏症状が出ることがあります"
+    },
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false,
+    "form": "oral"
+  },
+  "fusi": {
+    "ko": "퓨시드산나트륨연고 2%",
+    "ja": "フシジン酸Na軟膏2%",
+    "rx": true,
+    "aliases": [
+      "퓨시드산"
+    ],
+    "ingredients": [
+      {
+        "name": "퓨시드산나트륨",
+        "amount": "20mg/g"
+      }
+    ],
+    "efficacy": {
+      "ko": "포도상구균 등 감수성균에 의한 피부 감염증",
+      "ja": "ブドウ球菌などによる皮膚の細菌感染に使う、抗生物質の塗り薬"
+    },
+    "caution": {
+      "ko": "장기간 사용하면 내성균이 나타날 수 있다",
+      "ja": "長く使い続けると耐性菌が出ることがあります"
+    },
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false,
+    "form": "topical"
+  },
+  "patch_a": {
+    "ko": "(예시) 국내 파스 — 실제 제품으로 교체",
+    "ja": "韓国のパップ剤A",
+    "otc": true,
+    "aliases": [],
+    "ingredients": [
+      {
+        "name": "살리실산메틸"
+      },
+      {
+        "name": "l-멘톨"
+      },
+      {
+        "name": "dl-캄파"
+      },
+      {
+        "name": "노니바미드"
+      }
+    ],
+    "source": "TODO: 식약처",
+    "verified": false,
+    "form": "patch"
+  },
+  "tylenol500": {
+    "ko": "타이레놀정500밀리그람",
+    "ja": "タイレノール錠500mg",
+    "otc": true,
+    "form": "oral",
+    "aliases": [
+      "타이레놀"
+    ],
+    "company": "켄뷰코리아",
+    "ingredients": [
+      {
+        "name": "아세트아미노펜",
+        "amount": "500mg"
+      }
+    ],
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false
+  },
+  "easyn6": {
+    "ko": "이지엔6애니연질캡슐",
+    "ja": "イージーエン6エニー軟カプセル",
+    "otc": true,
+    "form": "oral",
+    "aliases": [
+      "이지엔6"
+    ],
+    "company": "대웅제약",
+    "ingredients": [
+      {
+        "name": "이부프로펜",
+        "amount": "200mg"
+      }
+    ],
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false
+  },
+  "aspirin500": {
+    "ko": "아스피린정500밀리그램",
+    "ja": "アスピリン錠500mg",
+    "otc": true,
+    "form": "oral",
+    "aliases": [
+      "아스피린"
+    ],
+    "company": "바이엘코리아",
+    "ingredients": [
+      {
+        "name": "아스피린",
+        "amount": "500mg"
+      }
+    ],
+    "source": "식약처 의약품 제품 허가정보",
+    "verified": false
+  }
+}
