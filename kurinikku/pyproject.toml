@@ -1,0 +1,30 @@
+[project]
+name = "kurinikku"
+version = "0.1.0"
+description = "DigiMan clinic module: clinic ad photo -> official-record match -> clinic card"
+readme = "README.md"
+authors = [
+    { name = "Sion Han", email = "45687157+zionhann@users.noreply.github.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.165.0",
+    "google-genai>=3.6.1",
+    "pydantic>=2",
+    "python-multipart>=0.0.34",
+    "uvicorn>=0.54.0",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]

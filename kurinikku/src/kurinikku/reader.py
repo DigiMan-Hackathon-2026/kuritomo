@@ -1,0 +1,105 @@
+"""광고 글자 인식 (TRD 7장 read_clinic_ad). 엔진은 인터페이스 뒤에 두고 기본은 Gemini VLM."""
+
+import json
+import os
+from typing import Protocol
+
+from kurinikku._http import message_text, post_json
+from kurinikku.contracts import AdReading
+
+
+class ClinicAdReader(Protocol):
+    def read(self, image: bytes, mime_type: str) -> AdReading: ...
+
+
+PROMPT = """This is a screenshot of a clinic advertisement or booking page aimed at Japanese visitors to Seoul.
+Extract exactly what is written; do not guess or translate (only name_ko and region_ko are Korean renderings).
+- clinic_name: the clinic's name as written (Japanese, English or Korean). null if no clinic name is visible.
+- name_ko: the clinic's name in Korean Hangul as it would appear on its Korean signboard (e.g. JK整形外科 -> 제이케이성형외과). null if clinic_name is null.
+- region_hint: area/district written in the ad (e.g. 江南, 明洞, 강남구), else null.
+- region_ko: region_hint in Korean Hangul (e.g. 江南 -> 강남), else null.
+- station_hint: nearest station written in the ad, else null.
+- treatment: advertised treatment, else null.
+- ad_text: all visible text."""
+
+TIMEOUT_MS = 3000  # OpenRouter 기본 제한
+GEMINI_TIMEOUT_MS = 18_000  # Gemini는 10초 미만의 요청 제한을 거부한다.
+
+
+class GeminiAdReader:
+    def __init__(self, client, model: str):
+        self._client = client
+        self._model = model
+
+    @classmethod
+    def from_env(cls) -> "GeminiAdReader":
+        from google import genai
+        from google.genai import types
+
+        missing = [k for k in ("GEMINI_API_KEY", "GEMINI_MODEL") if not os.environ.get(k)]
+        if missing:
+            raise RuntimeError(f"환경 변수 없음: {', '.join(missing)}")
+        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=GEMINI_TIMEOUT_MS))
+        return cls(client, os.environ["GEMINI_MODEL"])
+
+    def read(self, image: bytes, mime_type: str) -> AdReading:
+        from google.genai import types
+
+        response = self._client.models.generate_content(
+            model=self._model,
+            contents=[types.Part.from_bytes(data=image, mime_type=mime_type), PROMPT],
+            config=types.GenerateContentConfig(response_mime_type="application/json", response_schema=AdReading),
+        )
+        return parse_reading(response.text)
+
+
+def parse_reading(text: str) -> AdReading:
+    """VLM 답 → AdReading. 길이 상한은 API 입력을 막으려는 것이라, 우리 VLM이 길게 읽은 값은 거절하지 않고 자른다.
+    (시술 설명이 390자로 읽혀 treatment 상한 200에 걸려 ERROR가 난 일이 있었다)
+    """
+    data = json.loads(text)
+    for key, field in AdReading.model_fields.items():
+        limit = next((m.max_length for m in field.metadata if getattr(m, "max_length", None)), None)
+        if limit and isinstance(data.get(key), str):
+            data[key] = data[key][:limit]
+    reading = AdReading.model_validate(data)
+    if reading.clinic_name is not None and not reading.clinic_name.strip():
+        reading.clinic_name = None
+    return reading
+
+
+JSON_HINT = (
+    "\nReply with one JSON object only, keys: clinic_name, name_ko, region_hint, region_ko, station_hint, treatment, ad_text"
+    " (strings, or null when not visible)."
+)
+
+
+class OpenAICompatAdReader:
+    """OpenAI 호환 Chat Completions(OpenRouter 등)로 부르는 VLM 인식기. 모델 비교(TRD 열린 질문 1)용."""
+
+    def __init__(self, api_key: str, model: str, base_url: str = "https://openrouter.ai/api/v1", timeout: float = TIMEOUT_MS / 1000, post=post_json):
+        self._api_key, self._model, self._base_url, self._timeout, self._post = api_key, model, base_url.rstrip("/"), timeout, post
+
+    @classmethod
+    def from_env(cls, timeout: float = TIMEOUT_MS / 1000) -> "OpenAICompatAdReader":
+        missing = [k for k in ("OPENROUTER_API_KEY", "OPENROUTER_MODEL") if not os.environ.get(k)]
+        if missing:
+            raise RuntimeError(f"환경 변수 없음: {', '.join(missing)}")
+        base = os.environ.get("OPENROUTER_BASE_URL") or "https://openrouter.ai/api/v1"
+        return cls(os.environ["OPENROUTER_API_KEY"], os.environ["OPENROUTER_MODEL"], base, timeout)
+
+    def read(self, image: bytes, mime_type: str) -> AdReading:
+        import base64
+
+        data_url = f"data:{mime_type};base64,{base64.b64encode(image).decode()}"
+        body = {
+            "model": self._model,
+            "response_format": {"type": "json_object"},
+            "messages": [{"role": "user", "content": [
+                {"type": "text", "text": PROMPT + JSON_HINT},
+                {"type": "image_url", "image_url": {"url": data_url}},
+            ]}],
+        }
+        headers = {"Authorization": f"Bearer {self._api_key}", "Content-Type": "application/json"}
+        res = self._post(f"{self._base_url}/chat/completions", headers, body, self._timeout)
+        return parse_reading(message_text(res))
