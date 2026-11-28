@@ -1,13 +1,22 @@
 import "server-only";
 
 import { readFile } from "node:fs/promises";
-import { MAX_DRUG_PHOTO_NAMES, type Clinic, type DrugLookup } from "./agent";
+import { MAX_DRUG_PHOTO_NAMES, type Clinic, type DrugLookup, type DrugMatch, type DrugPhotoReading } from "./agent";
 
-function readPhotoNames(rows: unknown, field: "name" | "input"): string[] {
-  if (!Array.isArray(rows)) return [];
-  return rows.map((row) => row?.[field])
-    .filter((value): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= 160)
-    .slice(0, MAX_DRUG_PHOTO_NAMES);
+function photoName(value: unknown): value is string {
+  return typeof value === "string" && value.trim().length > 0 && value.length <= 160;
+}
+
+function photoReading(name: string, match: DrugMatch | null | undefined): DrugPhotoReading {
+  if (typeof match?.input !== "string" || (match.input !== name && !match.input.startsWith(name + " "))) return { name };
+  const rows = match.status === "ambiguous" && Array.isArray(match.candidate_items) ? match.candidate_items : [];
+  const candidates = rows.flatMap((row) =>
+    photoName(row?.name) && /^\d{9}$/.test(row.item_seq) ? [row.name] : [],
+  );
+  if (match.status === "found" && match.matched_by === "product_name" && photoName(match.name) && /^\d{9}$/.test(match.item_seq ?? "")) {
+    candidates.push(match.name);
+  }
+  return { name, candidates };
 }
 
 function source(value: unknown): boolean {
@@ -58,10 +67,20 @@ export function kusuriLookup(value: string | undefined): DrugLookup | null {
   };
   return {
     async photo(image) {
-      const result = await post("/v1/drug/photo", { image: image.toString("base64") });
-      const readings = readPhotoNames(result.read, "name");
+      const result: { status?: unknown; read?: unknown; drugs?: unknown } = await post(
+        "/v1/drug/photo", { image: image.toString("base64") },
+      );
+      const matches: DrugMatch[] = Array.isArray(result.drugs) ? result.drugs : [];
+      // Kusuri returns the lookup rows in the same order as the OCR readings.
+      const readings = Array.isArray(result.read)
+        ? result.read.slice(0, MAX_DRUG_PHOTO_NAMES).flatMap((row, index) =>
+          photoName(row?.name) ? [photoReading(row.name, matches[index])] : [],
+        )
+        : [];
       if (readings.length || result.status !== "ok") return readings;
-      return readPhotoNames(result.drugs, "input");
+      return matches.slice(0, MAX_DRUG_PHOTO_NAMES).flatMap((row) =>
+        photoName(row?.input) ? [photoReading(row.input, row)] : [],
+      );
     },
     async match(names) {
       const result = await post("/v1/drug/prescription", { drugs: names });

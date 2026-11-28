@@ -68,7 +68,7 @@ describe("찍으면 안심 LINE flow", () => {
   it("shows names without strength and falls back to local OCR with the same photo bytes", async () => {
     const bytes = Buffer.from("image");
     const drugPhoto = vi.fn<NonNullable<DrugLookup["photo"]>>()
-      .mockResolvedValueOnce(["타이레놀정", "타이레놀정500밀리그람", "시험시럽100mg/5mL", "비타민B12"])
+      .mockResolvedValueOnce(["타이레놀정", "타이레놀정500밀리그람", "시험시럽100mg/5mL", "비타민B12"].map((name) => ({ name })))
       .mockRejectedValueOnce(new Error("Reader offline"));
     const { agent, readImage, match, info, output } = setup(null, null, { loadImage: async () => bytes, drugPhoto });
     const choose = (id: string) => textEvent(id, "薬の箱の写真を確認 · 약 포장 사진 확인");
@@ -113,6 +113,41 @@ describe("찍으면 안심 LINE flow", () => {
     }
     expect(info).not.toHaveBeenCalled();
     expect(readImage).not.toHaveBeenCalled();
+  });
+
+  it("cleans clipped label annotations and marks only unique catalog completions as candidates", async () => {
+    const names = [
+      "삼아탄툼액(벤지다", "세플러캡슐(세파클", "맥스펜정(덱시부프", "코푸정_(1정)", "스트렌정(애엽",
+      "아스케어정10밀리", "일동아목시실린수화", "테스트약소", "다른약이름",
+    ];
+    const read = names.map((name) => ({ name }));
+    const drugs = names.map((input) => ({ input, status: "not_found" }));
+    const ambiguous = (input: string, candidates: string[]) => ({
+      input, status: "ambiguous", candidate_items: candidates.map((name, i) => ({ name, item_seq: String(100000000 + i) })),
+    });
+    const response = {
+      status: "ok", read, drugs: [
+        ...drugs.slice(0, 6),
+        ambiguous(names[6], ["일동아목시실린수화물캡슐250밀리그램"]),
+        ambiguous(names[7], ["테스트약소아용시럽", "테스트약소프트캡슐"]),
+        ambiguous("다른 사진의 제품", ["다른약이름캡슐"]),
+      ],
+    };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(response)));
+    const { agent, info, output } = setup(null, null, {
+      loadImage: async () => Buffer.from("image"),
+      drugPhoto: kusuriLookup("http://127.0.0.1:8100")?.photo,
+    });
+    await agent.handleEvent(textEvent("clipped-label-mode", "薬の箱の写真を確認 · 약 포장 사진 확인"));
+    await agent.handleEvent(image("clipped-label"));
+    for (const name of ["삼아탄툼액", "세플러캡슐", "맥스펜정", "코푸정", "스트렌정", "아스케어정"]) {
+      expect(output()).toContain(`・${name}\n`);
+    }
+    expect(output()).toContain("・일동아목시실린수화물캡슐（候補 · 이름 후보）");
+    expect(output()).toContain("・테스트약소\n");
+    expect(output()).toContain("・다른약이름\n");
+    expect(output()).not.toMatch(/벤지다|\(1정\)|10밀리|250밀리그램|테스트약소아용시럽|다른약이름캡슐/);
+    expect(info).not.toHaveBeenCalled();
   });
 
   it("reads medicine names after a clinic photo and reserves the official card for a text lookup", async () => {

@@ -14,6 +14,7 @@ export type Clinic = {
 
 type DrugCandidate = { name: string; item_seq: string };
 export type DrugMatch = { input: string; status: string; name?: string; item_seq?: string | null; matched_by?: string; candidate_items?: DrugCandidate[] };
+export type DrugPhotoReading = { name: string; candidates?: string[] };
 type Caution = { title: string; items: string[] };
 type DrugInfo = {
   status: "ok" | "no_document";
@@ -31,7 +32,7 @@ type DrugInfo = {
 export interface DrugLookup {
   match(names: string[]): Promise<DrugMatch[]>;
   info(code: string): Promise<DrugInfo | null>;
-  photo?(image: Buffer): Promise<string[]>;
+  photo?(image: Buffer): Promise<DrugPhotoReading[]>;
 }
 
 export const MAX_DRUG_PHOTO_NAMES = 10;
@@ -60,7 +61,8 @@ const drugPhotoRetry = "薬の名前を読み取れませんでした。名前�
 const drugRetry = "公式情報を調べるには、箱に書かれた名前と規格を「!薬 名前 規格」の形で送ってください。\n공식 정보를 조회하려면 포장에 적힌 이름과 함량을 ‘!약 이름 함량’ 형식으로 보내 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
-const strengthLabel = /\d+(?:[.,]\d+)?\s*(?:마이크로그램|마이크로그람|밀리그램|밀리그람|밀리리터|그램|그람|국제단위|mcg|[μµ]g|mg|ml|iu|g|l|%)(?![a-z])/giu;
+const strengthLabel = /\d+(?:[.,]\d+)?\s*(?:마이크로그램|마이크로그람|밀리그램|밀리그람|밀리리터|밀리(?![가-힣])|그램|그람|국제단위|mcg|[μµ]g|mg|ml|iu|g|l|%)(?![a-z])/giu;
+const drugNameEnding = /(?:정|캡슐|캅셀|시럽|연고|크림|액|과립|산|패치|주|겔|스프레이)$/u;
 const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|整形外科|美容外科|clinic/i;
 const clinicNameInText = /(?:^|[\s、,「『(["'])([\p{L}\p{N}・-]{1,48}\s?(?:의원|병원|클리닉|피부과|성형외과|クリニック|医院|病院|皮膚科|整形外科|美容外科))(?=$|[\s,.?!。、！？」』)\]"']|[은는이가의はがのをに]|って)/u;
 const clinicQuestion = /주소|위치|어디|어딨|지점|정보|통역|환불|가격|비용|가고\s*싶|방문|住所|場所|どこ|支店|情報|通訳|返金|料金|行きたい|来院/u;
@@ -84,20 +86,39 @@ function drugNames(text: string, limit = 3) {
   return [...new Set(text.normalize("NFKC").match(drugForm) ?? [])].slice(0, limit);
 }
 
-function drugPhotoAnswer(readings: string[]): Answer {
-  const names = new Map<string, string>();
+function photoDrugName(reading: string): string {
+  // The label can stop midway through a parenthesized ingredient or package count.
+  return reading.normalize("NFKC")
+    .split(/[\[(]/u, 1)[0]
+    .replace(strengthLabel, " ")
+    .replace(/(?<=\s)\/(?=\s|$)/gu, "")
+    .replace(/[\s_]\d+\s*(?:정|캡슐|포|개)\s*$/u, "")
+    .replace(/\s+/gu, " ")
+    .replace(/^[\s*·・!_]+|[\s_/.,:;*·・]+$/gu, "");
+}
+
+function photoDrugCompletion(name: string, candidates: string[]): string | undefined {
+  const identity = key(name);
+  if (identity.length < 4 || drugNameEnding.test(name)) return undefined;
+  const related = new Map(candidates.map(photoDrugName).map((candidate) => [key(candidate), candidate]));
+  const continuations = [...related].filter(([candidate]) => candidate.startsWith(identity));
+  if (continuations.length !== 1 || continuations[0][0] === identity) return undefined;
+  return continuations[0][1];
+}
+
+function drugPhotoAnswer(readings: DrugPhotoReading[]): Answer {
+  const names = new Map<string, { name: string; candidate: boolean }>();
   for (const reading of readings) {
-    const name = reading.normalize("NFKC")
-      .replace(strengthLabel, " ")
-      .replace(/\(\s*\)|(?<=\s)\/(?=\s|$)/gu, "")
-      .replace(/\s+/gu, " ")
-      .replace(/[\s/]+$/gu, "")
-      .trim();
+    const readName = photoDrugName(reading.name);
+    if (!/\p{L}/u.test(readName)) continue;
+    const completion = photoDrugCompletion(readName, reading.candidates ?? []);
+    const name = completion ?? readName;
     const identity = key(name);
-    if (/\p{L}/u.test(name) && !names.has(identity)) names.set(identity, name);
+    if (!names.has(identity) || !completion) names.set(identity, { name, candidate: Boolean(completion) });
   }
   if (!names.size) return { messages: [message(drugPhotoRetry, true)], outcome: "retry" };
-  const list = [...names.values()].slice(0, MAX_DRUG_PHOTO_NAMES).map((name) => `・${name}`).join("\n");
+  const list = [...names.values()].slice(0, MAX_DRUG_PHOTO_NAMES)
+    .map(({ name, candidate }) => `・${name}${candidate ? "（候補 · 이름 후보）" : ""}`).join("\n");
   return {
     messages: [message(`写真から読み取った薬の名前 · 사진에서 읽은 약 이름\n\n${list}\n\nパッケージに書かれた名前と見比べてください。\n포장에 적힌 이름과 비교해 주세요.`)],
     outcome: "ok",
@@ -280,7 +301,7 @@ export class AnsimAgent {
       if (names.length) return drugPhotoAnswer(names);
     }
     const input = photoId && image !== null ? await this.options.readImage(photoId, trace, image) : query?.input;
-    if (photoId && kind === "drug") return drugPhotoAnswer(drugNames(input ?? "", MAX_DRUG_PHOTO_NAMES));
+    if (photoId && kind === "drug") return drugPhotoAnswer(drugNames(input ?? "", MAX_DRUG_PHOTO_NAMES).map((name) => ({ name })));
     if (!input) return { messages: [message(retry, true)], outcome: "retry" };
     const isClinicQuery = query?.kind === "clinic";
     const names = drugNames(input, photoId ? MAX_DRUG_PHOTO_NAMES : 3);
@@ -310,7 +331,7 @@ export class AnsimAgent {
       }
     }
 
-    if (photoId) return drugPhotoAnswer(names);
+    if (photoId) return drugPhotoAnswer(names.map((name) => ({ name })));
     const drugLookup = this.options.drugs;
     if (!names.length) return { messages: [message(retry, true)], outcome: "retry" };
     if (!drugLookup) {
