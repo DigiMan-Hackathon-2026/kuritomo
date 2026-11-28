@@ -5,6 +5,8 @@ import { getTmapWalkingRoute } from "../routing/tmap-walking.server";
 import { DiningAgent } from "./agent";
 import { AnsimAgent } from "../ansim/agent";
 import { ansimImageReader } from "../ansim/ocr.server";
+import { ansimReporter } from "../ansim/telemetry.server";
+import type { Trace } from "../ansim/telemetry";
 import { clinicCatalog, kusuriLookup } from "../ansim/adapters.server";
 import { CallBoard } from "./call-board";
 import { readLineAgentConfig, type LineAgentConfig } from "./config";
@@ -161,9 +163,11 @@ function createRuntime(): LineAgentRuntime {
   const clinics = clinicCatalog(process.env.ANSIM_CLINIC_CATALOG);
   const drugs = ansim ? kusuriLookup(process.env.ANSIM_KUSURI_URL) : null;
   const readPrivateImage = ansimImageReader(process.env.ANSIM_MAC_OCR_BIN);
-  const readPrivateLineImage = async (id: string) => {
-    const image = accessToken ? await fetchLineImage(id, accessToken) : null;
-    return image ? readPrivateImage(image) : null;
+  const report = ansimReporter(process.env.ANSIM_MONITOR_PORT, process.env.ANSIM_MONITOR_TOKEN);
+  const readPrivateLineImage = async (id: string, trace: Trace) => {
+    const image = await trace.step("download", () => accessToken ? fetchLineImage(id, accessToken) : Promise.resolve(null),
+      (result) => result ? "ok" : "empty");
+    return image ? trace.step("ocr", () => readPrivateImage(image), (result) => result ? "ok" : "empty") : null;
   };
   const readPrivateSimulatorImage = async (id: string) => {
     const image = simulatorImages.get(id);
@@ -172,7 +176,7 @@ function createRuntime(): LineAgentRuntime {
   };
   const runtime: LineAgentRuntime = {
     config, store, agent, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,
-    lineEvents: ansim ? new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs }) : agent,
+    lineEvents: ansim ? new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs, report }) : agent,
     simulatorEvents: ansim ? new AnsimAgent({ line: simulatorLine, store, clock, readImage: readPrivateSimulatorImage, clinics, drugs }) : simulator,
   };
   self.runtime = runtime;

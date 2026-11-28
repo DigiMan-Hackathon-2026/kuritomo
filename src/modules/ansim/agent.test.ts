@@ -3,6 +3,7 @@ import { RecordingLineGateway } from "../line-agent/line/client";
 import type { LineEvent } from "../line-agent/line/types";
 import { MemoryAgentStore } from "../line-agent/store";
 import { AnsimAgent, type DrugLookup } from "./agent";
+import type { Event } from "./telemetry";
 
 const item = { name: "타이레놀정500밀리그람(아세트아미노펜)", item_seq: "202106092" };
 const clinic = {
@@ -27,12 +28,13 @@ function setup() {
     source: { efficacy: ["공식 원문"], cautions: [] },
   }));
   const line = new RecordingLineGateway();
+  const events: Event[] = [];
   const agent = new AnsimAgent({
     line, store: new MemoryAgentStore(), clock: () => "2026-11-28T00:00:00Z",
-    readImage, clinics: async () => [clinic], drugs: { match, info },
+    readImage, clinics: async () => [clinic], drugs: { match, info }, report: (event) => events.push(event),
   });
   const output = () => line.sent.map(({ message }) => message.type === "text" ? message.text : message.altText).join("\n");
-  return { agent, readImage, match, info, output, line };
+  return { agent, readImage, match, info, output, line, events };
 }
 
 describe("찍으면 안심 LINE flow", () => {
@@ -54,10 +56,22 @@ describe("찍으면 안심 LINE flow", () => {
     await agent.handleEvent(image("unclear"));
     await agent.handleEvent(image("unclear"));
     await agent.handleEvent(image("ambiguous"));
-    expect(readImage.mock.calls).toEqual([["unclear"], ["ambiguous"]]);
+    expect(readImage.mock.calls.map(([id]) => id)).toEqual(["unclear", "ambiguous"]);
     expect(output()).not.toContain("심평원 자료에서 확인");
     expect(output()).toContain("지점을 확인하지 못했어요");
     expect(output()).toContain("제품을 특정하지 못했어요");
     expect(info).not.toHaveBeenCalled();
+  });
+  it("correlates only operational data and records a LINE reply failure", async () => {
+    const { agent, events, line } = setup();
+    vi.spyOn(line, "reply").mockRejectedValueOnce(new Error("Secret upstream text"));
+    await expect(agent.handleEvent(image("medicine"))).rejects.toThrow();
+    expect(new Set(events.map(({ id }) => id)).size).toBe(1);
+    expect(events.map(({ stage, outcome }) => [stage, outcome])).toEqual([
+      ["received", "ok"], ["deduplication", "ok"], ["clinic_lookup", "empty"],
+      ["drug_match", "ok"], ["drug_info", "ok"], ["reply", "error"], ["total", "error"],
+    ]);
+    for (const event of events) expect(Object.keys(event).sort()).toEqual(["at", "id", "ms", "outcome", "stage"]);
+    expect(JSON.stringify(events)).not.toMatch(/Secret upstream text|타이레놀|홍길동|medicine/);
   });
 });

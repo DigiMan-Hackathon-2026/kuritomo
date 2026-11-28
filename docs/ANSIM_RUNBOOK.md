@@ -26,3 +26,13 @@ clang -fmodules -framework Foundation -framework Vision scripts/ansim/vision-ocr
 ## 현재 데이터
 
 클리닉 시연 카탈로그는 심평원에 공개된 1개 기관의 이름과 주소를 담고 있다. 카탈로그를 교체할 때 기관별 공식 URL과 확인한 날짜를 기록하고, 외국인환자 유치 등록은 같은 지점의 공식 출처를 별도로 확인한 경우에만 채운다. 팀의 매칭 모델 파일과 검수된 일본 약 데이터가 준비되면 각각 클리닉 후보 탐색과 성분 비교에 연결한다.
+
+## Mac에서 모니터링
+
+앱과 모니터에 같은 `ANSIM_MONITOR_PORT`와 32자 이상의 무작위 `ANSIM_MONITOR_TOKEN`을 설정한다. 설정 파일은 로컬에 둔다. 모니터에 앱의 로컬 주소(`ANSIM_MONITOR_APP_URL`), Funnel 공개 주소(`ANSIM_MONITOR_FUNNEL_URL`), `ANSIM_KUSURI_URL`을 설정한다. 로컬·공개 웹훅은 `LINE_CHANNEL_SECRET`으로 서명한 빈 이벤트를, `LINE_CHANNEL_ACCESS_TOKEN`이 있으면 공식 LINE 웹훅 테스트를 사용한다.
+
+```sh
+node --env-file=.env.local scripts/ansim/monitor.mjs
+```
+
+브라우저에서 `http://127.0.0.1:13124/`를 연다. LINE 요청 로그에는 무작위 요청 ID, 처리 단계, 분류된 결과, 소요 시간만 남는다. 모니터는 최근 1시간의 최대 1,000개 단계 이벤트를 메모리에 표시한다. 2회 연속 점검 실패는 화면과 모니터 콘솔에서 알린다. Mac이 꺼진 동안의 외부 감시는 별도로 실행해야 한다.

@@ -1,6 +1,7 @@
 import type { LineGateway } from "../line-agent/line/client";
 import type { LineEvent, LineMessage } from "../line-agent/line/types";
 import type { AgentStore } from "../line-agent/store";
+import { Trace, type Outcome, type Reporter } from "./telemetry";
 
 type ClinicReference = { url: string; checkedAt: string };
 export type Clinic = {
@@ -108,7 +109,8 @@ type Options = {
   line: LineGateway;
   store: Pick<AgentStore, "claimEvent">;
   clock: () => string;
-  readImage: (id: string) => Promise<string | null>;
+  readImage: (id: string, trace: Trace) => Promise<string | null>;
+  report?: Reporter;
   clinics: () => Promise<Clinic[]>;
   drugs: DrugLookup | null;
 };
@@ -118,46 +120,70 @@ export class AnsimAgent {
 
   async handleEvent(event: LineEvent) {
     if (event.source.type !== "user" || (event.type !== "message" && event.type !== "follow")) return;
-    if (!(await this.options.store.claimEvent(event.webhookEventId, this.options.clock()))) return;
-    const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
-    const query = /^(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
-    const isPhoto = event.type === "message" && event.message.type === "image";
-    if (!isPhoto && !query) {
-      await this.options.line.reply(event.replyToken, [message(photoHelp, true)]);
-      return;
-    }
+    const trace = new Trace(this.options.report);
+    const start = performance.now();
+    trace.mark("received", "ok");
+    let outcome: Outcome = "error";
+    try {
+      const claimed = await trace.step("deduplication", () => this.options.store.claimEvent(event.webhookEventId, this.options.clock()), (result) => result ? "ok" : "duplicate");
+      if (!claimed) {
+        outcome = "duplicate";
+        return;
+      }
+      const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
+      const query = /^(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
+      const photoId = event.type === "message" && event.message.type === "image" ? event.message.id : null;
+      if (photoId || query) void this.options.line.showLoading?.(event.source.userId, 30);
 
-    void this.options.line.showLoading?.(event.source.userId, 30);
-    const output = await this.answer(isPhoto ? event.message.id : null, query).catch(() => [message(unavailable, true)]);
-    await this.options.line.reply(event.replyToken, output);
+      const answer: { messages: LineMessage[]; outcome: Outcome } = photoId || query
+        ? await this.answer(photoId, query, trace).catch(() => ({ messages: [message(unavailable, true)], outcome: "unavailable" }))
+        : { messages: [message(photoHelp, true)], outcome: "help" };
+      await trace.step("reply", () => this.options.line.reply(event.replyToken, answer.messages));
+      outcome = answer.outcome;
+    } finally {
+      trace.mark("total", outcome, start);
+    }
   }
 
-  private async answer(photoId: string | null, query: RegExpExecArray | null): Promise<LineMessage[]> {
-    const input = photoId ? await this.options.readImage(photoId) : query?.[2];
-    if (!input) return [message(retry, true)];
+  private async answer(photoId: string | null, query: RegExpExecArray | null, trace: Trace): Promise<{ messages: LineMessage[]; outcome: Outcome }> {
+    const input = photoId ? await this.options.readImage(photoId, trace) : query?.[2];
+    if (!input) return { messages: [message(retry, true)], outcome: "retry" };
     const isClinicQuery = query?.[1] === "クリニック" || query?.[1] === "클리닉";
     if (photoId || isClinicQuery) {
-      const matches = findClinics(await this.options.clinics(), input);
-      if (matches.matches.length || isClinicQuery || (clinicText.test(input) && !drugNames(input).length)) return clinicMessages(matches);
+      const matches = await trace.step("clinic_lookup", async () => findClinics(await this.options.clinics(), input),
+        (result) => result.addressed.length === 1 ? "ok" : result.matches.length ? "partial" : "empty");
+      if (matches.matches.length || isClinicQuery || (clinicText.test(input) && !drugNames(input).length)) {
+        return { messages: clinicMessages(matches), outcome: matches.addressed.length === 1 ? "ok" : "retry" };
+      }
     }
 
     const names = drugNames(input);
     const drugLookup = this.options.drugs;
-    if (!names.length) return [message(retry, true)];
-    if (!drugLookup) return [message(unavailable, true)];
-    const matches = await drugLookup.match(names);
+    if (!names.length) return { messages: [message(retry, true)], outcome: "retry" };
+    if (!drugLookup) {
+      trace.mark("drug_match", "unavailable");
+      return { messages: [message(unavailable, true)], outcome: "unavailable" };
+    }
+    const matches = await trace.step("drug_match", () => drugLookup.match(names),
+      (results) => results.some((row) => row.status === "found" && row.item_seq) ? "ok" : "empty");
     const results = await Promise.all(names.map(async (name) => {
       const match = matches.find(({ input }) => input === name);
       // The lookup can resolve a base name by ingredient. Require the complete
       // official spelling (allowing its parenthesized ingredient annotation).
       const exact = match && drugKey(name) === drugKey(match.name ?? "");
       if (match?.status === "found" && match.matched_by === "product_name" && exact && typeof match.item_seq === "string" && /^\d{9}$/.test(match.item_seq)) {
-        const info = await drugLookup.info(match.item_seq);
-        if (info?.product.item_seq === match.item_seq) return drugMessage(info);
+        const code = match.item_seq;
+        const info = await trace.step("drug_info", async () => {
+          const result = await drugLookup.info(code);
+          return result?.product.item_seq === code ? result : null;
+        }, (result) => result ? "ok" : "empty");
+        if (info) return { output: drugMessage(info), matched: true };
       }
       const candidates = match?.candidate_items?.slice(0, 3).map(({ name }) => name) ?? [];
-      return message(`製品を特定できませんでした · 제품을 특정하지 못했어요\n${candidates.length ? candidates.join("\n") + "\n\n" : ""}${drugRetry}`, true);
+      return { output: message(`製品を特定できませんでした · 제품을 특정하지 못했어요\n${candidates.length ? candidates.join("\n") + "\n\n" : ""}${drugRetry}`, true), matched: false };
     }));
-    return [...results, message("薬剤師に見せる質問 · 약사에게 보여줄 질문\n\n제가 받은 약의 정확한 제품명과 성분을 확인해 주실 수 있나요? 제가 이미 복용 중인 약과 함께 사용해도 되는지도 확인 부탁드립니다.\n\n受け取った薬の製品名と成分、すでに使っている薬と一緒に使えるかを薬剤師に確認してください。")];
+    const confirmed = results.filter(({ matched }) => matched).length;
+    const messages = [...results.map(({ output }) => output), message("薬剤師に見せる質問 · 약사에게 보여줄 질문\n\n제가 받은 약의 정확한 제품명과 성분을 확인해 주실 수 있나요? 제가 이미 복용 중인 약과 함께 사용해도 되는지도 확인 부탁드립니다.\n\n受け取った薬の製品名と成分、すでに使っている薬と一緒に使えるかを薬剤師に確認してください。")];
+    return { messages, outcome: confirmed === results.length ? "ok" : confirmed ? "partial" : "retry" };
   }
 }
