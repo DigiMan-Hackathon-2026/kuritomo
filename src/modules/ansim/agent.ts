@@ -31,6 +31,7 @@ type DrugInfo = {
 export interface DrugLookup {
   match(names: string[]): Promise<DrugMatch[]>;
   info(code: string): Promise<DrugInfo | null>;
+  photo?(image: Buffer): Promise<DrugMatch[]>;
 }
 
 type ClinicCandidate = Pick<Clinic, "name" | "address">;
@@ -42,6 +43,16 @@ export interface MatchingLookup {
 }
 
 const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.";
+const photoActions = {
+  clinic: { label: "広告の写真 · 광고 사진", text: "クリニック広告の写真を確認 · 클리닉 광고 사진 확인" },
+  drug: { label: "薬の箱の写真 · 약 포장 사진", text: "薬の箱の写真を確認 · 약 포장 사진 확인" },
+};
+type PhotoKind = keyof typeof photoActions;
+type Answer = { messages: LineMessage[]; outcome: Outcome };
+const photoNotice = {
+  clinic: "広告の写真を1枚送ってください。画像は外部AIで読み取ります。個人情報が写っている部分は隠してください。\n광고 사진 한 장을 보내 주세요. 외부 AI가 사진을 읽어요. 개인정보가 보이는 부분은 가려 주세요.",
+  drug: "名前と規格が見える薬の箱の写真を1枚送ってください。画像はGeminiで読み取ります。処方箋や個人情報が写った写真は送らないでください。\n약 이름과 함량이 보이는 포장 사진 한 장을 보내 주세요. Gemini가 사진을 읽어요. 처방전이나 개인정보가 보이는 사진은 보내지 마세요.",
+};
 const retry = "名前・支店名、または薬の名前と規格が見える写真をもう一度送ってください。\n이름과 지점명 또는 약 이름과 함량이 보이는 사진을 다시 보내 주세요.";
 const drugRetry = "薬の名前と規格が見える写真を送るか、「薬」の後に箱に書かれた名前と規格を入力してください。\n약 이름과 함량이 보이는 사진을 보내거나, ‘약’ 다음에 포장에 적힌 이름과 함량을 입력해 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
@@ -137,7 +148,10 @@ type Options = {
   line: LineGateway;
   store: Pick<AgentStore, "claimEvent">;
   clock: () => string;
-  readImage: (id: string, trace: Trace) => Promise<string | null>;
+  readImage: (id: string, trace: Trace, image?: Buffer) => Promise<string | null>;
+  loadImage?: (id: string, trace: Trace) => Promise<Buffer | null>;
+  clinicPhoto?: ((image: Buffer) => ReturnType<ClinicLookup>) | null;
+  drugPhoto?: DrugLookup["photo"];
   report?: Reporter;
   clinics: () => Promise<Clinic[]>;
   drugs: DrugLookup | null;
@@ -146,7 +160,16 @@ type Options = {
 };
 
 export class AnsimAgent {
+  private readonly pendingPhotos = new Map<string, { kind: PhotoKind; expires: number }>();
+
   constructor(private readonly options: Options) {}
+
+  private photoHelp(): LineMessage {
+    const items = (["clinic", "drug"] as const)
+      .filter((kind) => kind === "clinic" ? this.options.clinicPhoto : this.options.drugPhoto)
+      .map((kind) => ({ type: "action" as const, action: { type: "message" as const, ...photoActions[kind] } }));
+    return items.length ? { type: "text", text: photoHelp, quickReply: { items } } : message(photoHelp, true);
+  }
 
   async handleEvent(event: LineEvent) {
     if (event.source.type !== "user" || (event.type !== "message" && event.type !== "follow")) return;
@@ -163,11 +186,27 @@ export class AnsimAgent {
       const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
       const query = /^(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
       const photoId = event.type === "message" && event.message.type === "image" ? event.message.id : null;
-      if (photoId || query) void this.options.line.showLoading?.(event.source.userId, 30);
-
-      const answer: { messages: LineMessage[]; outcome: Outcome } = photoId || query
-        ? await this.answer(photoId, query, trace).catch(() => ({ messages: [message(unavailable, true)], outcome: "unavailable" }))
-        : { messages: [message(photoHelp, true)], outcome: "help" };
+      const user = event.source.userId;
+      const choice = text === photoActions.clinic.text && this.options.clinicPhoto ? "clinic"
+        : text === photoActions.drug.text && this.options.drugPhoto ? "drug" : null;
+      const pending = this.pendingPhotos.get(user);
+      this.pendingPhotos.delete(user);
+      let answer: Answer;
+      if (choice) {
+        if (this.pendingPhotos.size >= 512) {
+          const oldest = this.pendingPhotos.keys().next().value;
+          if (oldest !== undefined) this.pendingPhotos.delete(oldest);
+        }
+        this.pendingPhotos.set(user, { kind: choice, expires: Date.now() + 120_000 });
+        answer = { messages: [message(photoNotice[choice], true)], outcome: "help" };
+      } else if (photoId || query) {
+        void this.options.line.showLoading?.(user, 30);
+        const kind = pending && pending.expires > Date.now() ? pending.kind : null;
+        answer = await this.answer(photoId, query, trace, kind)
+          .catch(() => ({ messages: [message(unavailable, true)], outcome: "unavailable" }));
+      } else {
+        answer = { messages: [this.photoHelp()], outcome: "help" };
+      }
       await trace.step("reply", () => this.options.line.reply(event.replyToken, answer.messages));
       outcome = answer.outcome;
     } finally {
@@ -175,8 +214,23 @@ export class AnsimAgent {
     }
   }
 
-  private async answer(photoId: string | null, query: RegExpExecArray | null, trace: Trace): Promise<{ messages: LineMessage[]; outcome: Outcome }> {
-    const input = photoId ? await this.options.readImage(photoId, trace) : query?.[2];
+  private async answer(photoId: string | null, query: RegExpExecArray | null, trace: Trace, kind: PhotoKind | null): Promise<Answer> {
+    const { loadImage, clinicPhoto, drugPhoto, drugs } = this.options;
+    const image = kind && photoId && loadImage ? await loadImage(photoId, trace) : undefined;
+    if (image && kind === "clinic" && clinicPhoto) {
+      const result = await trace.step("clinic_photo", () => clinicPhoto(image),
+        (match) => match.candidates.length ? "ok" : "empty").catch(() => null);
+      if (result?.candidates.length) {
+        // The module's photo response does not guarantee the branch address was visible.
+        return { messages: clinicMessages({ matches: result.candidates, addressed: [] }), outcome: "retry" };
+      }
+    }
+    if (image && kind === "drug" && drugPhoto && drugs) {
+      const matches = await trace.step("drug_photo", () => drugPhoto(image),
+        (rows) => rows.length ? "ok" : "empty").catch(() => []);
+      if (matches.length) return this.drugAnswer(matches.map(({ input }) => input), matches, drugs, trace);
+    }
+    const input = photoId && image !== null ? await this.options.readImage(photoId, trace, image) : query?.[2];
     if (!input) return { messages: [message(retry, true)], outcome: "retry" };
     const isClinicQuery = query?.[1] === "クリニック" || query?.[1] === "클리닉";
     const names = drugNames(input);
@@ -224,6 +278,10 @@ export class AnsimAgent {
       return matches.filter((match): match is DrugMatch => Boolean(match));
     },
       (results) => results.some((row) => row.status === "found" && row.item_seq) ? "ok" : "empty");
+    return this.drugAnswer(names, matches, drugLookup, trace);
+  }
+
+  private async drugAnswer(names: string[], matches: DrugMatch[], drugLookup: DrugLookup, trace: Trace): Promise<Answer> {
     const results = await Promise.all(names.map(async (name) => {
       const match = matches.find(({ input }) => input === name);
       // The lookup can resolve a base name by ingredient. Require the complete

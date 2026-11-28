@@ -1,7 +1,7 @@
 import "server-only";
 
 import { readFile } from "node:fs/promises";
-import type { Clinic, DrugLookup } from "./agent";
+import type { Clinic, DrugLookup, DrugMatch } from "./agent";
 
 function source(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -44,12 +44,17 @@ export function kusuriLookup(value: string | undefined): DrugLookup | null {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
       redirect: "error",
-      signal: AbortSignal.timeout(path.endsWith("/info") ? 20_000 : 5_000),
+      signal: AbortSignal.timeout(path.endsWith("/photo") ? 25_000 : path.endsWith("/info") ? 20_000 : 5_000),
     });
     if (!response.ok) throw new Error("Kusuri lookup failed");
     return response.json();
   };
   return {
+    async photo(image) {
+      const result = await post("/v1/drug/photo", { image: image.toString("base64") });
+      if (result.status !== "ok" || !Array.isArray(result.drugs)) return [];
+      return result.drugs.filter((row: DrugMatch | null) => typeof row?.input === "string" && row.input.length <= 160).slice(0, 3);
+    },
     async match(names) {
       const result = await post("/v1/drug/prescription", { drugs: names });
       return result.status === "ok" && Array.isArray(result.drugs) ? result.drugs : [];

@@ -49,7 +49,16 @@ uv run python -c "from kurinikku.api import create_app; from kurinikku.service i
 
 LINE 앱에 `ANSIM_KURINIKKU_URL=http://127.0.0.1:8000`을 설정한다. Kurinikku에 `CLINIC_API_TOKEN`을 설정했다면 같은 값을 LINE 앱의 `ANSIM_KURINIKKU_TOKEN`에 넣는다. 로컬 카탈로그에서 주소가 일치하는 지점 한 곳이 확인되면 즉시 정보를 보여 준다. 그 외에는 OCR 텍스트를 Kurinikku의 `/v1/clinic/identify-reading`으로 보내고, 지점 주소를 확인한 뒤 한·일 정보 카드를 보여 준다. Kurinikku 호출이 실패하면 매칭 모델 또는 로컬 후보로 이어진다. 대시보드에는 Kurinikku와 매칭 모델의 소요 시간·오류가 각각 표시된다. 같은 채팅의 약품 이름 확인과 공식 정보 조회는 Kusuri의 `/v1/drug/prescription`과 `/v1/drug/info`를 그대로 사용한다.
 
+### 팀 사진 인식 경로
+
+- 클리닉 사진을 Kurinikku Vision으로 읽으려면 Kurinikku에서 OpenRouter 또는 Gemini를 설정하고, 글자 인식기를 켠 기본 서버 `uvicorn kurinikku.api:app --host 127.0.0.1 --port 8000`을 실행한다. LINE 앱에는 `ANSIM_CLINIC_VISION=on`을 설정한다.
+- 약 포장 사진을 Kusuri OCR로 읽으려면 Kusuri에 `GEMINI_API_KEY`를 설정하고 최신 서버를 실행한다. LINE 앱에는 `ANSIM_KUSURI_OCR=on`을 설정한다.
+- LINE 1:1 또는 로컬 사진 시뮬레이터에서 도움말을 연다. `광고 사진` 또는 `약 포장 사진`을 고르고, 외부 AI 안내를 본 뒤 2분 안에 합성 사진 한 장을 보낸다. 버튼 선택은 사진 한 장에만 적용된다. 약 사진은 개인 정보가 없는 포장 이미지를 사용한다.
+- 광고 사진은 Kurinikku의 `/v1/clinic/identify-image`에만 보낸다. 후보를 받은 뒤 주소 확인을 요청한다. 약 사진은 Kusuri의 `/v1/drug/photo`에만 보낸다. 확인된 제품명·함량과 품목기준코드는 기존 공식 정보 카드에 사용한다.
+- 사진 유형을 선택하지 않았거나 팀 인식 서버가 실패 또는 빈 결과를 반환하면 기존 로컬 OCR로 처리한다.
+
 ## Mac에서 모니터링
+
 
 앱과 모니터에 같은 `ANSIM_MONITOR_PORT`와 32자 이상의 무작위 `ANSIM_MONITOR_TOKEN`을 설정한다. 설정 파일은 로컬에 둔다. 모니터에 앱의 로컬 주소(`ANSIM_MONITOR_APP_URL`), Funnel 공개 주소(`ANSIM_MONITOR_FUNNEL_URL`), `ANSIM_KUSURI_URL`을 설정한다. 로컬·공개 웹훅은 `LINE_CHANNEL_SECRET`으로 서명한 빈 이벤트를, `LINE_CHANNEL_ACCESS_TOKEN`이 있으면 공식 LINE 웹훅 테스트를 사용한다.
 

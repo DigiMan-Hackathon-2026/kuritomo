@@ -45,11 +45,12 @@ function localPost(value: string, setting: string, timeout: number, token?: stri
     throw new Error(`${setting} must be a local HTTP origin on 127.0.0.1`);
   }
 
-  return async (path: string, body: object) => {
+  return async (path: string, body: object | FormData) => {
+    const multipart = body instanceof FormData;
     const response = await fetch(new URL(path, url), {
       method: "POST",
-      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: JSON.stringify(body),
+      headers: { ...(multipart ? {} : { "content-type": "application/json" }), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      body: multipart ? body : JSON.stringify(body),
       redirect: "error",
       cache: "no-store",
       signal: AbortSignal.timeout(timeout),
@@ -59,32 +60,51 @@ function localPost(value: string, setting: string, timeout: number, token?: stri
   };
 }
 
+function kurinikkuResult(result: Record<string, unknown>): Awaited<ReturnType<ClinicLookup>> {
+  if (result.status === "confirmed") {
+    const row = record(result.clinic);
+    const confirmed = clinic(row, row.id, row.ref_date);
+    if (!confirmed) throw new Error("Invalid confirmed clinic record");
+    return { candidates: [confirmed], confirmed };
+  }
+  if (result.status === "candidates" && Array.isArray(result.candidates)) {
+    const candidates = result.candidates.slice(0, 4).flatMap((value: unknown) => {
+      const row = record(value);
+      const name = field(row.label, 100);
+      const address = field(row.address, 300);
+      return name && address ? [{ name, address }] : [];
+    });
+    return { candidates, confirmed: null };
+  }
+  if (result.status === "not_found" || result.status === "read_failed") return { candidates: [], confirmed: null };
+  throw new Error("Clinic lookup unavailable");
+}
+
 export function kurinikkuLookup(value: string | undefined, token?: string): ClinicLookup | null {
   if (!value) return null;
   const post = localPost(value, "ANSIM_KURINIKKU_URL", 24_000, token);
   return async (text) => {
     if (text.length > 2000) return { candidates: [], confirmed: null };
     const address = /\s+(?=서울(?:특별시|시)?\s|[가-힣]{1,8}구\s+\S+\s+\d)/u.exec(text);
-    const result = await post("/v1/clinic/identify-reading", {
+    return kurinikkuResult(await post("/v1/clinic/identify-reading", {
       clinic_name: address ? text.slice(0, address.index).trim() : text,
-    });
-    if (result.status === "confirmed") {
-      const row = record(result.clinic);
-      const confirmed = clinic(row, row.id, row.ref_date);
-      if (!confirmed) throw new Error("Invalid confirmed clinic record");
-      return { candidates: [confirmed], confirmed };
-    }
-    if (result.status === "candidates" && Array.isArray(result.candidates)) {
-      const candidates = result.candidates.slice(0, 4).flatMap((value: unknown) => {
-        const row = record(value);
-        const name = field(row.label, 100);
-        const address = field(row.address, 300);
-        return name && address ? [{ name, address }] : [];
-      });
-      return { candidates, confirmed: null };
-    }
-    if (result.status === "not_found" || result.status === "read_failed") return { candidates: [], confirmed: null };
-    throw new Error("Clinic lookup unavailable");
+    }));
+  };
+}
+
+export function kurinikkuPhotoLookup(value: string | undefined, token?: string) {
+  if (!value) return null;
+  const post = localPost(value, "ANSIM_KURINIKKU_URL", 25_000, token);
+  return async (image: Buffer) => {
+    const prefix = image.subarray(0, 8).toString("hex");
+    const type = prefix === "89504e470d0a1a0a" ? "image/png"
+      : prefix.startsWith("ffd8ff") ? "image/jpeg"
+      : image.subarray(0, 4).toString() === "RIFF" && image.subarray(8, 12).toString() === "WEBP" ? "image/webp"
+      : null;
+    if (!type) return { candidates: [], confirmed: null };
+    const form = new FormData();
+    form.append("image", new Blob([new Uint8Array(image)], { type }), "photo");
+    return kurinikkuResult(await post("/v1/clinic/identify-image", form));
   };
 }
 

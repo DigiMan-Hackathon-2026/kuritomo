@@ -3,7 +3,7 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { DiningAgent } from "./agent";
 import { AnsimAgent } from "../ansim/agent";
-import { chikumyeonLookup, kurinikkuLookup } from "../ansim/matching.server";
+import { chikumyeonLookup, kurinikkuLookup, kurinikkuPhotoLookup } from "../ansim/matching.server";
 import { ansimImageReader } from "../ansim/ocr.server";
 import { ansimReporter } from "../ansim/telemetry.server";
 import type { Trace } from "../ansim/telemetry";
@@ -137,22 +137,30 @@ function createRuntime(): LineAgentRuntime {
   const drugs = kusuriLookup(process.env.ANSIM_KUSURI_URL);
   const matching = chikumyeonLookup(process.env.ANSIM_MATCHING_URL);
   const clinicLookup = kurinikkuLookup(process.env.ANSIM_KURINIKKU_URL, process.env.ANSIM_KURINIKKU_TOKEN);
+  const clinicPhoto = process.env.ANSIM_CLINIC_VISION === "on"
+    ? kurinikkuPhotoLookup(process.env.ANSIM_KURINIKKU_URL, process.env.ANSIM_KURINIKKU_TOKEN) : null;
+  const drugPhoto = process.env.ANSIM_KUSURI_OCR === "on" ? drugs?.photo : undefined;
   const readPrivateImage = ansimImageReader(process.env.ANSIM_MAC_OCR_BIN);
   const report = ansimReporter(process.env.ANSIM_MONITOR_PORT, process.env.ANSIM_MONITOR_TOKEN);
-  const readPrivateLineImage = async (id: string, trace: Trace) => {
-    const image = await trace.step("download", () => accessToken ? fetchLineImage(id, accessToken) : Promise.resolve(null),
+  const loadLineImage = (id: string, trace: Trace) =>
+    trace.step("download", () => accessToken ? fetchLineImage(id, accessToken) : Promise.resolve(null),
       (result) => result ? "ok" : "empty");
-    return image ? trace.step("ocr", () => readPrivateImage(image), (result) => result ? "ok" : "empty") : null;
-  };
-  const readPrivateSimulatorImage = async (id: string) => {
+  const loadSimulatorImage = async (id: string) => {
     const image = simulatorImages.get(id);
     simulatorImages.delete(id);
-    return image ? readPrivateImage(image) : null;
+    return image ?? null;
   };
+  const ansimOptions = (line: LineGateway, loadImage: (id: string, trace: Trace) => Promise<Buffer | null>) => ({
+    line, store, clock, clinics, drugs, clinicLookup, matching, clinicPhoto, drugPhoto, loadImage,
+    async readImage(id: string, trace: Trace, loaded?: Buffer) {
+      const image = loaded ?? await loadImage(id, trace);
+      return image ? trace.step("ocr", () => readPrivateImage(image), (result) => result ? "ok" : "empty") : null;
+    },
+  });
   const runtime: LineAgentRuntime = {
     config, store, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,
-    lineEvents: new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs, clinicLookup, matching, report }),
-    simulatorEvents: process.env.ANSIM_SIMULATOR === "photos" ? new AnsimAgent({ line: simulatorLine, store, clock, readImage: readPrivateSimulatorImage, clinics, drugs, clinicLookup, matching }) : simulator,
+    lineEvents: new AnsimAgent({ ...ansimOptions(realLine, loadLineImage), report }),
+    simulatorEvents: process.env.ANSIM_SIMULATOR === "photos" ? new AnsimAgent(ansimOptions(simulatorLine, loadSimulatorImage)) : simulator,
   };
   // After a booking the agent pushes "time to leave" on its own: check every 15 seconds.
   const sweepReminders = async () => {

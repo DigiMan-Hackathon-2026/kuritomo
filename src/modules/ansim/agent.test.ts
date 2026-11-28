@@ -14,14 +14,15 @@ const clinic = {
   name: "예시클리닉", address: "서울 예시로 1", aliases: ["例クリニック"],
   opening: { url: "https://www.hira.or.kr/", checkedAt: "2026-11-28" },
 };
-function image(id: string, group = false): LineEvent {
+function image(id: string, group = false): Extract<LineEvent, { type: "message" }> {
   return {
     type: "message", webhookEventId: id, timestamp: 0, replyToken: id,
     source: group ? { type: "group", groupId: "group", userId: "user" } : { type: "user", userId: "user" },
     message: { type: "image", id },
   };
 }
-function setup(matching?: MatchingLookup | null, clinicLookup = kurinikkuLookup(undefined)) {
+function setup(matching?: MatchingLookup | null, clinicLookup = kurinikkuLookup(undefined),
+  photos?: Pick<ConstructorParameters<typeof AnsimAgent>[0], "loadImage" | "clinicPhoto" | "drugPhoto">) {
   const names = new Map([["clinic", "例クリニック 서울 예시로 1 2층"], ["unclear", "例クリニック"], ["wrong-address", "例クリニック 서울 예시로 10"], ["sub-address", "例クリニック 서울 예시로 1-1"], ["decimal", "예시약정2.5mg"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
   const readImage = vi.fn(async (id: string) => names.get(id) ?? null);
   const match = vi.fn<DrugLookup["match"]>(async ([input]) => input === "타이레놀정"
@@ -35,13 +36,52 @@ function setup(matching?: MatchingLookup | null, clinicLookup = kurinikkuLookup(
   const events: Event[] = [];
   const agent = new AnsimAgent({
     line, store: new MemoryAgentStore(), clock: () => "2026-11-28T00:00:00Z",
-    readImage, clinics: async () => [clinic], drugs: { match, info }, clinicLookup, matching, report: (event) => events.push(event),
+    readImage, clinics: async () => [clinic], drugs: { match, info }, clinicLookup, matching, report: (event) => events.push(event), ...photos,
   });
   const output = () => line.sent.map(({ message }) => message.type === "text" ? message.text : message.altText).join("\n");
   return { agent, readImage, match, info, output, line, events };
 }
 
+function photoChoice(id: string, text: string): LineEvent {
+  return { ...image(id), type: "message", message: { type: "text", id, text } };
+}
+
 describe("찍으면 안심 LINE flow", () => {
+  it("sends only the selected photo type to a team reader and keeps clinic results provisional", async () => {
+    const bytes = Buffer.from("image");
+    const clinicPhoto = vi.fn(async () => ({ candidates: [clinic], confirmed: clinic }));
+    const drugPhoto = vi.fn(async () => []);
+    const { agent, readImage, output } = setup(null, null, { loadImage: async () => bytes, clinicPhoto, drugPhoto });
+    await agent.handleEvent(photoChoice("clinic-choice", "クリニック広告の写真を確認 · 클리닉 광고 사진 확인"));
+    await agent.handleEvent(image("first-photo"));
+    expect(clinicPhoto).toHaveBeenCalledExactlyOnceWith(bytes);
+    expect(drugPhoto).not.toHaveBeenCalled();
+    expect(readImage).not.toHaveBeenCalled();
+    expect(output()).toContain("지점을 확인하지 못했어요");
+    expect(output()).not.toContain("심평원 자료에서 확인");
+    await agent.handleEvent(image("unclear"));
+    expect(readImage).toHaveBeenCalledTimes(1);
+    expect(clinicPhoto).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses Kusuri photo matches and falls back to local OCR with the same bytes on a reader failure", async () => {
+    const bytes = Buffer.from("image");
+    const drugPhoto = vi.fn<NonNullable<DrugLookup["photo"]>>()
+      .mockResolvedValueOnce([{ ...item, input: "타이레놀정500밀리그람", status: "found", matched_by: "product_name" }])
+      .mockRejectedValueOnce(new Error("Reader offline"));
+    const { agent, readImage, match, info, output } = setup(null, null, { loadImage: async () => bytes, drugPhoto });
+    const choose = (id: string) => photoChoice(id, "薬の箱の写真を確認 · 약 포장 사진 확인");
+    await agent.handleEvent(choose("drug-choice"));
+    await agent.handleEvent(image("drug-photo"));
+    expect(info).toHaveBeenCalledWith(item.item_seq);
+    expect(match).not.toHaveBeenCalled();
+    expect(readImage).not.toHaveBeenCalled();
+    await agent.handleEvent(choose("drug-retry"));
+    await agent.handleEvent(image("medicine"));
+    expect(readImage).toHaveBeenCalledWith("medicine", expect.anything(), bytes);
+    expect(match).toHaveBeenCalledTimes(1);
+    expect(output()).toContain("의약품 공식 정보");
+  });
   it("answers clinic then medicine photos in one chat, using the confirmed product code", async () => {
     const { agent, match, info, output } = setup();
     await agent.handleEvent(image("clinic"));
