@@ -76,10 +76,18 @@ function pages(blocks: string[], footer: string, actions: messagingApi.Action[] 
   );
 }
 
-function ingredientBlock(known: Ingredient[], unknown: string[], amounts?: Record<string, string> | null): string {
-  const rows = known.map((i) => `・${label(i)}${amounts?.[i.code] ? ` ${amounts[i.code]}` : ""}`);
+/** 분량은 기준(basis)이 있을 때만 붙인다. 기준 없이 보여 주면 1회 분량으로 오해할 수 있다. */
+function ingredientBlock(
+  known: Ingredient[],
+  unknown: string[],
+  amounts?: Record<string, string> | null,
+  basis?: string | null,
+): string {
+  const shown = basis ? amounts : undefined;
+  const rows = known.map((i) => `・${label(i)}${shown?.[i.code] ? ` ${shown[i.code]}` : ""}`);
   rows.push(...unknown.map((name) => `・${name}`));
-  return ["【成分】", ...(rows.length ? rows : ["確認できません"])].join("\n");
+  const note = known.some((i) => shown?.[i.code]) ? [`※分量は${basis}あたりの含有量です。1回の服用量を示すものではありません。`] : [];
+  return ["【成分】", ...note, ...(rows.length ? rows : ["確認できません"])].join("\n");
 }
 
 /** 한국 약 안내. 길면 메시지가 여러 개가 되므로 배열로 돌려준다. */
@@ -102,7 +110,8 @@ export function infoMessage(res: InfoResponse): messagingApi.TextMessage[] {
 
   const effects = res.efficacy ?? res.source.efficacy;
   const cautions = res.cautions ?? res.source.cautions;
-  const blocks = [res.product.name, ingredientBlock(res.ingredients, res.unrecognized_ingredients, res.amounts)];
+  const basis = res.per_ja ?? (res.per ? `「${res.per}」` : null);
+  const blocks = [res.product.name, ingredientBlock(res.ingredients, res.unrecognized_ingredients, res.amounts, basis)];
   if (effects.length) blocks.push(["【効能】", ...effects].join("\n"));
   cautions.forEach((c, i) => {
     const heading = cautions[i - 1]?.kind === c.kind ? [] : [CAUTION_JA[c.kind]];

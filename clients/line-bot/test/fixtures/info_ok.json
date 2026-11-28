@@ -20,7 +20,8 @@
     "amounts": {
         "acetaminophen": "500mg"
     },
-    "per": null,
+    "per": "1정615.04밀리그램",
+    "per_ja": "1錠",
     "translation": "ok",
     "efficacy": [
         "1. 主な効能・効果",

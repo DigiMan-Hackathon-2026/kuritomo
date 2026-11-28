@@ -2,8 +2,9 @@
 import unittest
 
 from app.data.forms import guess_form
+from app.rules import basis
 from app.rules.normalize import normalize
-from scripts.fetch_kr_otc import items, to_product
+from scripts.fetch_kr_otc import amounts, items, to_product
 
 
 class Normalize(unittest.TestCase):
@@ -70,10 +71,26 @@ class MfdsParser(unittest.TestCase):
                                "총량 : 1정|성분명 : 카페인무수물|분량 : 50|단위 : 밀리그램|규격 : KP|성분정보 :",
               "BAR_CODE": "8806478000403,8806478000410", "ATC_CODE": "N02BE51"}
         p = to_product(it)
-        self.assertEqual(p["amounts"], {"acetaminophen": "300mg", "caffeine": "50mg"})
+        self.assertEqual((p["amounts"], p["per"]), ({"acetaminophen": "300mg", "caffeine": "50mg"}, "1정"))
         self.assertEqual(p["barcodes"][0], "8806478000403")
         self.assertIsNone(to_product(it | {"ITEM_NAME": "게보린정(수출용)"}))
         self.assertIsNone(to_product(it | {"MAKE_MATERIAL_FLAG": "원료의약품"}))
+
+    def test_amounts_keep_their_basis(self):
+        def row(total, name, qty):
+            return f"총량 : {total}|성분명 : {name}|분량 : {qty}|단위 : 밀리그램"
+
+        syrup = ";".join([row("이 약 100mL 중", "클로르페니라민말레산염", 15), row("이 약 20mL 중", "클로르페니라민말레산염", 3)])
+        self.assertEqual(amounts(syrup), ({"chlorpheniramine": "15mg"}, "이 약 100mL 중"))
+        two_tablets = ";".join([row("1정500밀리그램", "카페인무수물", 50), row("1정600밀리그램", "카페인무수물", 30)])
+        self.assertEqual(amounts(two_tablets), ({}, None))
+        self.assertEqual(amounts(row("", "카페인무수물", 50)), ({}, None))
+
+    def test_basis_in_japanese(self):
+        for ko, ja in (("이 약 100mL 중", "100mL"), ("1정615.04밀리그램", "1錠"), ("이 약 1정(110mg) 중", "1錠"),
+                       ("1,000밀리리터 중", "1,000mL"), ("1캡슐", "1カプセル"), ("1그램", "1g"), ("1,3층", None),
+                       ("", None), (None, None)):
+            self.assertEqual(basis.ja(ko), ja, ko)
 
 
 if __name__ == "__main__":

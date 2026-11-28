@@ -32,6 +32,19 @@ describe("infoMessage", () => {
     expect(parseDrugPostback(actions(ms.at(-1)!)[0]!.data)).toEqual({ type: "ask", itemSeq: res.product.item_seq });
   });
 
+  it("never shows an amount without its basis", () => {
+    const res = load("info_ok");
+    const code = res.ingredients[0].code;
+    Object.assign(res, { amounts: { [code]: "50mg" }, per: "이 약 100mL 중", per_ja: "100mL" });
+    expect(text(infoMessage(res))).toContain("分量は100mLあたりの含有量です。1回の服用量を示すものではありません。");
+    expect(text(infoMessage(res))).toContain("50mg");
+    Object.assign(res, { per: "1,3층", per_ja: null });
+    expect(text(infoMessage(res))).toContain("分量は「1,3층」あたり");
+    Object.assign(res, { per: null });
+    expect(text(infoMessage(res))).not.toContain("50mg");
+    expect(text(infoMessage(res))).not.toContain("分量は");
+  });
+
   it("splits long documents and says so when something is left out", () => {
     const res = load("info_ok");
     res.cautions[0].items = Array.from({ length: 60 }, (_, i) => `${i}:${"長".repeat(200)}`);

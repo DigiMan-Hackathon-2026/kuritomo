@@ -25,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from app.data.forms import guess_form  # noqa: E402
+from app.rules import basis  # noqa: E402
 from app.rules.normalize import normalize, split_ingredients  # noqa: E402
 
 BASE = "https://apis.data.go.kr/1471000/DrugPrdtPrmsnInfoService08"
@@ -74,17 +75,29 @@ def items(resp: dict) -> tuple[list[dict], int]:
     return its, int(body.get("totalCount") or 0)
 
 
-def amounts(material: str) -> dict[str, str]:
-    """'총량 : 1정 중|성분명 : 아세트아미노펜|분량 : 300|단위 : 밀리그램|…;…' → {code: '300mg'}"""
-    out = {}
+def amounts(material: str) -> tuple[dict[str, str], str | None]:
+    """'총량 : 1정 중|성분명 : 아세트아미노펜|분량 : 300|단위 : 밀리그램|…;…' → ({code: '300mg'}, '1정 중')
+
+    분량은 기준(총량)과 함께만 의미가 있다. 첫 기준의 분량만 쓰고, 기준이 없거나
+    같은 단위의 기준이 둘 이상이라 어느 것인지 알 수 없으면(두 종류의 정제 등) 분량을 버린다."""
+    rows = []
     for part in (material or "").split(";"):
         f = dict(kv.split(" : ", 1) for kv in part.split("|") if " : " in kv)
         name, qty = (f.get("성분명") or "").strip(), (f.get("분량") or "").strip()
         code = normalize(name) if name else None
-        if code and qty and code not in out:
+        if code and qty:
             q = re.sub(r"\.0+$|(\.\d*?)0+$", r"\1", qty)
-            out[code] = q + UNIT.get((f.get("단위") or "").strip(), (f.get("단위") or "").strip())
-    return out
+            unit = (f.get("단위") or "").strip()
+            rows.append((" ".join((f.get("총량") or "").split()), code, q + UNIT.get(unit, unit)))
+    if not rows or not (per := rows[0][0]):
+        return {}, None
+    if any(other != per and basis.ja(other) == basis.ja(per) for other, _, _ in rows):
+        return {}, None
+    out: dict[str, str] = {}
+    for other, code, amount in rows:
+        if other == per:
+            out.setdefault(code, amount)
+    return out, per
 
 
 def to_product(it: dict) -> dict | None:
@@ -110,9 +123,9 @@ def to_product(it: dict) -> dict | None:
         "unmapped": [n for n in (raw_en or raw_ko) if not normalize(n)],
         "source": "식약처 의약품 제품 허가정보", "verified": True,
     }
-    if am := amounts(it.get("MATERIAL_NAME") or ""):
-        per = re.sub(r"\s+", " ", it.get("TOTAL_CONTENT") or "").strip()
-        p["amounts"], p["per"] = am, (None if re.fullmatch(r"[\d.]*", per) else per)   # '1163'처럼 숫자만 온 값은 버린다
+    am, per = amounts(it.get("MATERIAL_NAME") or "")
+    if am:
+        p["amounts"], p["per"] = am, per
     if it.get("ATC_CODE"):
         p["atc"] = it["ATC_CODE"]
     if it.get("BAR_CODE"):
@@ -145,6 +158,7 @@ def fetch(key: str, rows: int, max_pages: int):
 
 
 def build():
+    day = time.strftime("%Y-%m-%d", time.localtime(RAW.stat().st_mtime))   # 변환한 날이 아니라 받은 날
     out, rx_all, seen = [], [], set()
     for line in RAW.open(encoding="utf-8"):
         it = json.loads(line)
@@ -156,10 +170,10 @@ def build():
             out.append(p)
         if p and p["rx"]:
             rx_all.append({k: p[k] for k in RX_FIELDS if k in p})
-    DST_RX.write_text(json.dumps({"_source": "식약처 의약품 제품 허가정보 (" + time.strftime("%Y-%m-%d") + ")",
+    DST_RX.write_text(json.dumps({"_source": "식약처 의약품 제품 허가정보 (" + day + ")",
                                   "products": rx_all}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"전문의약품 전체 {len(rx_all)}개 → {DST_RX.relative_to(ROOT)}")
-    DST.write_text(json.dumps({"_source": "식약처 의약품 제품 허가정보 (" + time.strftime("%Y-%m-%d") + ")",
+    DST.write_text(json.dumps({"_source": "식약처 의약품 제품 허가정보 (" + day + ")",
                                "products": out}, ensure_ascii=False), encoding="utf-8")
     otc = [p for p in out if p["otc"]]
     unm: dict[str, int] = {}

@@ -76,7 +76,9 @@ export type InfoResponse =
       ingredients: Ingredient[];
       unrecognized_ingredients: string[];
       amounts?: Record<string, string> | null;
+      /** 분량의 기준. per는 한국어 원문, per_ja는 "100mL" 같은 일본어 표기(만들 수 없으면 null). */
       per?: string | null;
+      per_ja?: string | null;
       translation: "ok" | "no_api_key" | "failed";
       /** 번역하지 못하면 null. 그때는 source(한국어 원문)를 쓴다. */
       efficacy: string[] | null;

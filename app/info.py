@@ -12,6 +12,7 @@ from pathlib import Path
 from app import messages as msg
 from app import permit, prescription, translate
 from app.rag import answer, docs
+from app.rules import basis
 
 CACHE = Path(__file__).resolve().parent.parent / "data/info"
 ORDER = ("warning", "do_not", "consult", "pregnancy")   # 보여 주는 순서
@@ -133,7 +134,8 @@ def info(item_seq: str | None = None, name: str | None = None) -> dict:
                         "url": permit.PAGE.format(p["key"])},
             "ingredients": [prescription.ingredient(c) for c in p["ingredients"]],
             "unrecognized_ingredients": p.get("unmapped", []),
-            "amounts": p.get("amounts"), "per": p.get("per")}
+            "amounts": p.get("amounts") if p.get("per") else None,   # 기준 없는 분량은 보내지 않는다
+            "per": p.get("per"), "per_ja": basis.ja(p.get("per"))}
     doc = permit.get(p["key"])
     effects = efficacy(doc.get("EE_DOC_DATA"), p["name"]) if doc else []
     shown, omitted = cautions(doc.get("NB_DOC_DATA"), p["name"]) if doc else ([], [])

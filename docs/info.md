@@ -37,7 +37,8 @@
 | `product` | `item_seq`, 제품명, 업체, 원문 링크 `url`, 변경일 |
 | `ingredients` | 사전에 있는 성분 (`ja`, `ko`, `en`) |
 | `unrecognized_ingredients` | 사전에 없는 성분 (원문 표기, 대부분 영문) |
-| `amounts`, `per` | 성분별 분량과 기준 |
+| `amounts` | 성분별 분량. 기준을 알 수 없으면 `null` |
+| `per`, `per_ja` | 분량의 기준 (한국어 원문, 일본어 표기). 분량은 반드시 기준과 함께 표시합니다 |
 | `translation` | `ok`, `no_api_key`, `failed` |
 | `efficacy` | 효능 줄 목록 (일본어). 번역 실패면 `null` |
 | `cautions` | `[{kind, title, items}]` (일본어). 번역 실패면 `null` |
