@@ -42,7 +42,7 @@ function setup(matching?: MatchingLookup | null, clinicLookup = kurinikkuLookup(
   return { agent, readImage, match, info, output, line, events };
 }
 
-function photoChoice(id: string, text: string): LineEvent {
+function textEvent(id: string, text: string): LineEvent {
   return { ...image(id), type: "message", message: { type: "text", id, text } };
 }
 
@@ -52,7 +52,7 @@ describe("찍으면 안심 LINE flow", () => {
     const clinicPhoto = vi.fn(async () => ({ candidates: [clinic], confirmed: clinic }));
     const drugPhoto = vi.fn(async () => []);
     const { agent, readImage, output } = setup(null, null, { loadImage: async () => bytes, clinicPhoto, drugPhoto });
-    await agent.handleEvent(photoChoice("clinic-choice", "クリニック広告の写真を確認 · 클리닉 광고 사진 확인"));
+    await agent.handleEvent(textEvent("clinic-choice", "クリニック広告の写真を確認 · 클리닉 광고 사진 확인"));
     await agent.handleEvent(image("first-photo"));
     expect(clinicPhoto).toHaveBeenCalledExactlyOnceWith(bytes);
     expect(drugPhoto).not.toHaveBeenCalled();
@@ -70,7 +70,7 @@ describe("찍으면 안심 LINE flow", () => {
       .mockResolvedValueOnce([{ ...item, input: "타이레놀정500밀리그람", status: "found", matched_by: "product_name" }])
       .mockRejectedValueOnce(new Error("Reader offline"));
     const { agent, readImage, match, info, output } = setup(null, null, { loadImage: async () => bytes, drugPhoto });
-    const choose = (id: string) => photoChoice(id, "薬の箱の写真を確認 · 약 포장 사진 확인");
+    const choose = (id: string) => textEvent(id, "薬の箱の写真を確認 · 약 포장 사진 확인");
     await agent.handleEvent(choose("drug-choice"));
     await agent.handleEvent(image("drug-photo"));
     expect(info).toHaveBeenCalledWith(item.item_seq);
@@ -106,6 +106,19 @@ describe("찍으면 안심 LINE flow", () => {
     expect(output()).toContain("제품을 특정하지 못했어요");
     expect(info).not.toHaveBeenCalled();
   });
+  it("answers bilingual text commands with a bang and accepts earlier command forms", async () => {
+    const { agent, readImage, match, info, output } = setup();
+    await agent.handleEvent(textEvent("clinic-command", "!클리닉 예시클리닉 서울 예시로 1"));
+    await agent.handleEvent(textEvent("clinic-command-ja", "！クリニック 例クリニック 서울 예시로 1"));
+    await agent.handleEvent(textEvent("drug-command", "!약 타이레놀정500밀리그람"));
+    await agent.handleEvent(textEvent("drug-command-ja", "!薬 타이레놀정500밀리그람"));
+    await agent.handleEvent(textEvent("legacy-command", "약 타이레놀정500밀리그람"));
+    expect(output().match(/심평원 자료에서 확인/g)).toHaveLength(2);
+    expect(match).toHaveBeenCalledTimes(3);
+    expect(info).toHaveBeenCalledWith(item.item_seq);
+    expect(readImage).not.toHaveBeenCalled();
+  });
+
   it("requires the full clinic building number", async () => {
     const { agent, output } = setup();
     await agent.handleEvent(image("wrong-address"));

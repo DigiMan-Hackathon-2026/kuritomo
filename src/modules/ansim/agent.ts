@@ -42,7 +42,7 @@ export interface MatchingLookup {
   drug(name: string): Promise<DrugMatch | null>;
 }
 
-const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.";
+const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\n文字で調べるには「!クリニック 名前 住所」または「!薬 名前 規格」と送ってください。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.\n글로 조회하려면 ‘!클리닉 이름 주소’ 또는 ‘!약 이름 함량’을 보내 주세요.";
 const photoActions = {
   clinic: { label: "広告の写真 · 광고 사진", text: "クリニック広告の写真を確認 · 클리닉 광고 사진 확인" },
   drug: { label: "薬の箱の写真 · 약 포장 사진", text: "薬の箱の写真を確認 · 약 포장 사진 확인" },
@@ -54,7 +54,7 @@ const photoNotice = {
   drug: "名前と規格が見える薬の箱の写真を1枚送ってください。画像はGeminiで読み取ります。処方箋や個人情報が写った写真は送らないでください。\n약 이름과 함량이 보이는 포장 사진 한 장을 보내 주세요. Gemini가 사진을 읽어요. 처방전이나 개인정보가 보이는 사진은 보내지 마세요.",
 };
 const retry = "名前・支店名、または薬の名前と規格が見える写真をもう一度送ってください。\n이름과 지점명 또는 약 이름과 함량이 보이는 사진을 다시 보내 주세요.";
-const drugRetry = "薬の名前と規格が見える写真を送るか、「薬」の後に箱に書かれた名前と規格を入力してください。\n약 이름과 함량이 보이는 사진을 보내거나, ‘약’ 다음에 포장에 적힌 이름과 함량을 입력해 주세요.";
+const drugRetry = "薬の名前と規格が見える写真を送るか、「!薬 名前 規格」の形で送ってください。\n약 이름과 함량이 보이는 사진을 보내거나, 포장에 적힌 정보를 ‘!약 이름 함량’ 형식으로 보내 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
 const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|整形外科|美容外科|clinic/i;
@@ -109,7 +109,7 @@ function clinicMessages({ matches, addressed }: { matches: ClinicCandidate[]; ad
   if (!matches.length) return [message("照合できる資料が見つかりませんでした。\n일치하는 기관 자료를 찾지 못했어요.\n\n" + retry, true)];
   if (addressed.length !== 1) {
     const candidates = matches.slice(0, 4).map(({ name, address }) => `・${name} · ${address}`).join("\n");
-    return [message(`支店を特定できませんでした。名前と住所の見える写真を送るか、「クリニック」の後に名前と住所を入力してください。\n지점을 확인하지 못했어요. 이름과 주소가 보이는 사진을 보내거나, ‘클리닉’ 다음에 이름과 주소를 입력해 주세요.\n\n${candidates}`, true)];
+    return [message(`支店を特定できませんでした。名前と住所の見える写真を送るか、「!クリニック 名前 住所」の形で送ってください。\n지점을 확인하지 못했어요. 이름과 주소가 보이는 사진을 보내거나, ‘!클리닉 이름 주소’ 형식으로 보내 주세요.\n\n${candidates}`, true)];
   }
   const [{ name, address, opening, foreignRegistration }] = addressed;
   const registration = foreignRegistration
@@ -184,7 +184,7 @@ export class AnsimAgent {
         return;
       }
       const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
-      const query = /^(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
+      const query = /^[!！]?(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
       const photoId = event.type === "message" && event.message.type === "image" ? event.message.id : null;
       const user = event.source.userId;
       const choice = text === photoActions.clinic.text && this.options.clinicPhoto ? "clinic"
