@@ -31,7 +31,7 @@ export async function POST(request: NextRequest) {
   after(async () => {
     for (const event of body.events) {
       try {
-        await runtime.agent.handleEvent(event);
+        await runtime.lineEvents.handleEvent(event);
       } catch (error) {
         console.error(JSON.stringify({ event: "line_agent.event_failed", type: event.type, error: error instanceof Error ? error.name : "unknown" }));
       }

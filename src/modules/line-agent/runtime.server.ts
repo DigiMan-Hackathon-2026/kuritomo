@@ -3,6 +3,8 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { getTmapWalkingRoute } from "../routing/tmap-walking.server";
 import { DiningAgent } from "./agent";
+import { AnsimAgent } from "../ansim/agent";
+import { clinicCatalog, kusuriLookup } from "../ansim/adapters.server";
 import { CallBoard } from "./call-board";
 import { readLineAgentConfig, type LineAgentConfig } from "./config";
 import { LineMessagingClient, RecordingLineGateway, type LineGateway } from "./line/client";
@@ -28,6 +30,8 @@ export type LineAgentRuntime = {
   agent: DiningAgent;
   /** Agent for the local chat simulator; never sends to LINE. */
   simulator: DiningAgent;
+  lineEvents: Pick<DiningAgent, "handleEvent">;
+  simulatorEvents: Pick<DiningAgent, "handleEvent">;
   simulatorLine: RecordingLineGateway;
   /** Images uploaded in the simulator, read once by id and then dropped. */
   simulatorImages: Map<string, Buffer>;
@@ -150,7 +154,25 @@ function createRuntime(): LineAgentRuntime {
       }
     : null;
   const realLine: LineGateway = accessToken ? new LineMessagingClient(accessToken) : new RecordingLineGateway(clock);
-  const runtime: LineAgentRuntime = { config, store, agent: make(realLine, readLineImage), simulator: make(simulatorLine, readSimulatorImage, keepSimulatorCall), simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken };
+  const agent = make(realLine, readLineImage);
+  const simulator = make(simulatorLine, readSimulatorImage, keepSimulatorCall);
+  const ansim = process.env.LINE_AGENT_DOMAIN === "ansim";
+  const clinics = clinicCatalog(process.env.ANSIM_CLINIC_CATALOG);
+  const drugs = ansim ? kusuriLookup(process.env.ANSIM_KUSURI_URL) : null;
+  const readPrivateLineImage = async (id: string) => {
+    const image = accessToken ? await fetchLineImage(id, accessToken) : null;
+    return image ? readImageText(image) : null;
+  };
+  const readPrivateSimulatorImage = async (id: string) => {
+    const image = simulatorImages.get(id);
+    simulatorImages.delete(id);
+    return image ? readImageText(image) : null;
+  };
+  const runtime: LineAgentRuntime = {
+    config, store, agent, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,
+    lineEvents: ansim ? new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs }) : agent,
+    simulatorEvents: ansim ? new AnsimAgent({ line: simulatorLine, store, clock, readImage: readPrivateSimulatorImage, clinics, drugs }) : simulator,
+  };
   self.runtime = runtime;
   // After a booking the agent pushes "time to leave" on its own: check every 15 seconds.
   const sweepReminders = async () => {
@@ -160,7 +182,7 @@ function createRuntime(): LineAgentRuntime {
       await owner.sendDueReminders(request.id).catch(() => log("line_agent.reminder_failed", {}));
     }
   };
-  setInterval(() => void sweepReminders(), 15_000).unref();
+  if (!ansim) setInterval(() => void sweepReminders(), 15_000).unref();
   log("line_agent.started", { calls: config.calls, line: config.accessToken !== null, simulator: config.simulatorEnabled, store: config.store });
   return runtime;
 }

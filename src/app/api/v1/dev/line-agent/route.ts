@@ -77,6 +77,6 @@ export async function POST(request: NextRequest) {
   } else {
     return new Response(null, { status: 400 });
   }
-  await runtime.simulator.handleEvent(event);
+  await runtime.simulatorEvents.handleEvent(event);
   return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
 }

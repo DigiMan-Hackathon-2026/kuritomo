@@ -10,6 +10,7 @@
 - [구현 계획과 데모 범위](docs/LINE_AGENT_BUILD_PLAN.md)
 - [실행 안내 (시뮬레이터 · 실제 LINE · 실제 전화)](docs/LINE_AGENT_RUNBOOK.md)
 - [통화 연결 검증 스파이크](spikes/call/README.md)
+- [찍으면 안심 실기기 테스트](docs/ANSIM_RUNBOOK.md)
 
 B2C 반응형 웹과 설치 가능한 PWA를 먼저 구현하고, 사용자와 공급자의 요구가 확인되면 B2B 운영 기능을 추가합니다. 웹과 홈 화면 설치 앱은 같은 코드와 배포 버전을 사용합니다.
 
