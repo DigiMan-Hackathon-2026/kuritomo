@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Clinic, MatchingLookup } from "./agent";
+import type { Clinic, ClinicLookup, MatchingLookup } from "./agent";
 
 // Opening records bundled with chikumyeon-matching v1.2.0.
 const CLINIC_RECORD_DATE = "2025-12-31";
@@ -14,16 +14,21 @@ function field(value: unknown, maxLength: number) {
   return text.length <= maxLength && !/[\r\n]/.test(text) ? text : "";
 }
 
-function clinic(value: unknown): Clinic | null {
+function clinic(value: unknown, id: unknown, checkedAt: unknown): Clinic | null {
   const row = record(value);
   const name = field(row.name, 100);
   const address = field(row.address, 300);
-  const identifier = field(row.ykiho, 256);
-  if (!name || !address || !/^[A-Za-z0-9+/=]+$/.test(identifier)) return null;
+  const identifier = field(id, 256);
+  if (!name || !address || !/^[A-Za-z0-9+/=]+$/.test(identifier)
+      || typeof checkedAt !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(checkedAt)) return null;
   const url = new URL("https://www.hira.or.kr/ra/hosp/hospInfoAjax.do");
   url.searchParams.set("isNewWindow", "Y");
   url.searchParams.set("ykiho", identifier);
-  return { name, address, aliases: [], opening: { url: url.href, checkedAt: CLINIC_RECORD_DATE } };
+  return { name, address, aliases: [], opening: { url: url.href, checkedAt } };
+}
+
+function matchingClinic(value: unknown) {
+  return clinic(value, record(value).ykiho, CLINIC_RECORD_DATE);
 }
 
 function drug(value: unknown) {
@@ -33,26 +38,59 @@ function drug(value: unknown) {
   return name && /^\d{9}$/.test(item_seq) ? { name, item_seq } : null;
 }
 
-export function chikumyeonLookup(value: string | undefined): MatchingLookup | null {
-  if (!value) return null;
+function localPost(value: string, setting: string, timeout: number, token?: string) {
   const url = URL.parse(value);
   if (!url || url.protocol !== "http:" || url.hostname !== "127.0.0.1"
       || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-    throw new Error("ANSIM_MATCHING_URL must be a local HTTP origin on 127.0.0.1");
+    throw new Error(`${setting} must be a local HTTP origin on 127.0.0.1`);
   }
 
-  const post = async (path: string, body: object) => {
+  return async (path: string, body: object) => {
     const response = await fetch(new URL(path, url), {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(3_000),
+      signal: AbortSignal.timeout(timeout),
     });
     if (!response.ok) throw new Error("Matching lookup failed");
     return record(await response.json());
   };
+}
+
+export function kurinikkuLookup(value: string | undefined, token?: string): ClinicLookup | null {
+  if (!value) return null;
+  const post = localPost(value, "ANSIM_KURINIKKU_URL", 24_000, token);
+  return async (text) => {
+    if (text.length > 2000) return { candidates: [], confirmed: null };
+    const address = /\s+(?=서울(?:특별시|시)?\s|[가-힣]{1,8}구\s+\S+\s+\d)/u.exec(text);
+    const result = await post("/v1/clinic/identify-reading", {
+      clinic_name: address ? text.slice(0, address.index).trim() : text,
+    });
+    if (result.status === "confirmed") {
+      const row = record(result.clinic);
+      const confirmed = clinic(row, row.id, row.ref_date);
+      if (!confirmed) throw new Error("Invalid confirmed clinic record");
+      return { candidates: [confirmed], confirmed };
+    }
+    if (result.status === "candidates" && Array.isArray(result.candidates)) {
+      const candidates = result.candidates.slice(0, 4).flatMap((value: unknown) => {
+        const row = record(value);
+        const name = field(row.label, 100);
+        const address = field(row.address, 300);
+        return name && address ? [{ name, address }] : [];
+      });
+      return { candidates, confirmed: null };
+    }
+    if (result.status === "not_found" || result.status === "read_failed") return { candidates: [], confirmed: null };
+    throw new Error("Clinic lookup unavailable");
+  };
+}
+
+export function chikumyeonLookup(value: string | undefined): MatchingLookup | null {
+  if (!value) return null;
+  const post = localPost(value, "ANSIM_MATCHING_URL", 3_000);
 
   return {
     async clinic(text) {
@@ -65,8 +103,8 @@ export function chikumyeonLookup(value: string | undefined): MatchingLookup | nu
       }
       const rows = status === "brand_confirm" ? result.branches : result.candidates;
       const confirmed = status === "confirm" && blocked.out_of_scope === false
-        && blocked.branch_unclear === false && blocked.short_acronym === false ? clinic(result.top1) : null;
-      const candidates = (Array.isArray(rows) ? rows : []).slice(0, 4).map(clinic).filter((row) => row !== null);
+        && blocked.branch_unclear === false && blocked.short_acronym === false ? matchingClinic(result.top1) : null;
+      const candidates = (Array.isArray(rows) ? rows : []).slice(0, 4).map(matchingClinic).filter((row) => row !== null);
       return { candidates: candidates.length ? candidates : confirmed ? [confirmed] : [], confirmed };
     },
     async drug(name) {

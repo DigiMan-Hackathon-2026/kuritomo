@@ -33,8 +33,11 @@ export interface DrugLookup {
   info(code: string): Promise<DrugInfo | null>;
 }
 
+type ClinicCandidate = Pick<Clinic, "name" | "address">;
+export type ClinicLookup = (text: string) => Promise<{ candidates: ClinicCandidate[]; confirmed: Clinic | null }>;
+
 export interface MatchingLookup {
-  clinic(text: string): Promise<{ candidates: Clinic[]; confirmed: Clinic | null }>;
+  clinic: ClinicLookup;
   drug(name: string): Promise<DrugMatch | null>;
 }
 
@@ -43,7 +46,7 @@ const retry = "名前・支店名、または薬の名前と規格が見える�
 const drugRetry = "薬の名前と規格が見える写真を送るか、「薬」の後に箱に書かれた名前と規格を入力してください。\n약 이름과 함량이 보이는 사진을 보내거나, ‘약’ 다음에 포장에 적힌 이름과 함량을 입력해 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
-const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|美容外科|clinic/i;
+const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|整形外科|美容外科|clinic/i;
 
 function key(text: string) {
   return text.normalize("NFKC").toLowerCase().replace(/[\s·:;.,-]/g, "");
@@ -91,7 +94,7 @@ function clinicsAtAddress(matches: Clinic[], input: string) {
   });
 }
 
-function clinicMessages({ matches, addressed }: ReturnType<typeof findClinics>): LineMessage[] {
+function clinicMessages({ matches, addressed }: { matches: ClinicCandidate[]; addressed: Clinic[] }): LineMessage[] {
   if (!matches.length) return [message("照合できる資料が見つかりませんでした。\n일치하는 기관 자료를 찾지 못했어요.\n\n" + retry, true)];
   if (addressed.length !== 1) {
     const candidates = matches.slice(0, 4).map(({ name, address }) => `・${name} · ${address}`).join("\n");
@@ -138,6 +141,7 @@ type Options = {
   report?: Reporter;
   clinics: () => Promise<Clinic[]>;
   drugs: DrugLookup | null;
+  clinicLookup?: ClinicLookup | null;
   matching?: MatchingLookup | null;
 };
 
@@ -180,8 +184,12 @@ export class AnsimAgent {
     if (photoId || isClinicQuery) {
       const matches = await trace.step("clinic_lookup", async () => {
         const local = findClinics(await this.options.clinics(), input);
-        if (local.addressed.length || !(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
-        const model = await this.options.matching?.clinic(input).catch(() => null);
+        if (!(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
+        const result = await this.options.clinicLookup?.(input).catch(() => null);
+        const confirmed = result?.confirmed ? clinicsAtAddress([result.confirmed], input) : [];
+        if (confirmed.length && result) return { matches: result.candidates, addressed: confirmed };
+        if (local.addressed.length) return local;
+        const model = result ?? await this.options.matching?.clinic(input).catch(() => null);
         if (!model?.candidates.length) return local;
         return {
           matches: model.candidates,

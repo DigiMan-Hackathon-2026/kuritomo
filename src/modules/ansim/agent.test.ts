@@ -3,7 +3,7 @@ import { RecordingLineGateway } from "../line-agent/line/client";
 import type { LineEvent } from "../line-agent/line/types";
 import { MemoryAgentStore } from "../line-agent/store";
 import { AnsimAgent, type DrugLookup, type MatchingLookup } from "./agent";
-import { chikumyeonLookup } from "./matching.server";
+import { chikumyeonLookup, kurinikkuLookup } from "./matching.server";
 import type { Event } from "./telemetry";
 
 vi.mock("server-only", () => ({}));
@@ -21,7 +21,7 @@ function image(id: string, group = false): LineEvent {
     message: { type: "image", id },
   };
 }
-function setup(matching?: MatchingLookup | null) {
+function setup(matching?: MatchingLookup | null, clinicLookup = kurinikkuLookup(undefined)) {
   const names = new Map([["clinic", "例クリニック 서울 예시로 1 2층"], ["unclear", "例クリニック"], ["wrong-address", "例クリニック 서울 예시로 10"], ["sub-address", "例クリニック 서울 예시로 1-1"], ["decimal", "예시약정2.5mg"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
   const readImage = vi.fn(async (id: string) => names.get(id) ?? null);
   const match = vi.fn<DrugLookup["match"]>(async ([input]) => input === "타이레놀정"
@@ -35,7 +35,7 @@ function setup(matching?: MatchingLookup | null) {
   const events: Event[] = [];
   const agent = new AnsimAgent({
     line, store: new MemoryAgentStore(), clock: () => "2026-11-28T00:00:00Z",
-    readImage, clinics: async () => [clinic], drugs: { match, info }, matching, report: (event) => events.push(event),
+    readImage, clinics: async () => [clinic], drugs: { match, info }, clinicLookup, matching, report: (event) => events.push(event),
   });
   const output = () => line.sent.map(({ message }) => message.type === "text" ? message.text : message.altText).join("\n");
   return { agent, readImage, match, info, output, line, events };
@@ -121,6 +121,26 @@ describe("찍으면 안심 LINE flow", () => {
     await agent.handleEvent(image("unclear"));
     expect(output()).toContain("지점을 확인하지 못했어요");
     expect(output()).toContain(clinic.name);
+  });
+
+  it("uses the authenticated Kurinikku reading API and still requires the branch address", async () => {
+    const fetchMock = vi.fn(async () => Response.json({
+      status: "confirmed",
+      clinic: { name: "다른의원", address: "서울 다른로 13", id: "KURI123", ref_date: "2026-09-01" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { agent, readImage, output } = setup(null, kurinikkuLookup("http://127.0.0.1:8000", "fixture"));
+    readImage.mockResolvedValueOnce("別の医院").mockResolvedValueOnce("別の医院 서울 다른로 13");
+    await agent.handleEvent(image("kurinikku-retry"));
+    expect(output()).toContain("지점을 확인하지 못했어요");
+    expect(output()).not.toContain("ykiho=");
+    await agent.handleEvent(image("kurinikku-confirmed"));
+    expect(output()).toContain("ykiho=KURI123");
+    expect(output()).toContain("2026-09-01");
+    expect(fetchMock).toHaveBeenCalledWith(new URL("http://127.0.0.1:8000/v1/clinic/identify-reading"), expect.objectContaining({
+      headers: { "content-type": "application/json", authorization: "Bearer fixture" },
+      body: JSON.stringify({ clinic_name: "別の医院" }),
+    }));
   });
 
   it("correlates only operational data and records a LINE reply failure", async () => {
