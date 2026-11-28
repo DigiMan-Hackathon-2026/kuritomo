@@ -106,7 +106,7 @@ beforeEach(() => {
   agent = new DiningAgent({
     store, line, travel: new FixedTravel(), calls,
     clock: () => clock, newId: () => `id-${String(++ids).padStart(6, "0")}`, keyOf: (raw) => `k:${raw}`,
-    origin: "https://example.test", linkSecret: "test-secret", phoneAllowed: () => true,
+    origin: "https://example.test", phoneAllowed: () => true,
     readImage: async () => imageText,
     understand: async (value, lang) => (modelForms[value] ? fromModel({ partySize: null, currentArea: null, menu: null, shopName: null, arriveBy: null, nextArea: null, nextVenue: null, wantsFood: false, wantsCall: false, cancel: false, ...modelForms[value] }, lang) : null),
   });
@@ -255,22 +255,22 @@ describe("DiningAgent rules", () => {
     expect(lastTexts(ALICE, 1)).toContain("終了しました");
   });
 
-  it("suggests a nearby mission while a remote wait leaves time", async () => {
+  it("records the remote wait without linking to a retired quest", async () => {
     await agent.handleEvent(text(ALICE, "新村で2人、サムギョプサル。20時までに弘大のライブ会場に着きたい"));
     const carousel = line.messagesFor(ALICE).at(-1)!.message;
     const first = carousel.type === "flex" && carousel.contents.type === "carousel" ? carousel.contents.contents[0] : null;
     await agent.handleEvent(tap(ALICE, buttons(first as unknown as LineMessage)["待ち状況を送る"]));
     await agent.handleEvent(text(ALICE, "順番待ち登録済み、あと40分"));
-    const idea = line.messagesFor(ALICE).at(-1)!.message;
-    expect(idea.type === "text" && idea.text).toContain("駅のまわりの小さなミッション");
-    expect(JSON.stringify(idea)).toContain("/quests/adventure?line=2&station=240");
+    const reply = line.messagesFor(ALICE).at(-1)!.message;
+    expect(reply.type).toBe("flex");
+    expect(JSON.stringify(reply)).not.toContain("/quests/");
   });
 
   it("fills up with NAVER search candidates that are never called", async () => {
     agent = new DiningAgent({
       store, line, travel: new FixedTravel(), calls,
       clock: () => clock, newId: () => `id-${String(++ids).padStart(6, "0")}`, keyOf: (raw) => `k:${raw}`,
-      origin: "https://example.test", linkSecret: null, phoneAllowed: () => true,
+      origin: "https://example.test", phoneAllowed: () => true,
       searchPlaces: async () => [{ title: "성수 고기집", addressKo: "서울 성동구 성수이로 2", lat: 37.5451, lng: 127.0569, link: "https://example.com/a", category: "한식" }],
     });
     await agent.handleEvent(text(ALICE, "聖水で2人、サムギョプサル"));
@@ -426,7 +426,7 @@ describe("DiningAgent rules", () => {
     agent = new DiningAgent({
       store, line, travel: new FixedTravel(), calls: null,
       clock: () => clock, newId: () => `id-${String(++ids).padStart(6, "0")}`, keyOf: (raw) => `k:${raw}`,
-      origin: "https://example.test", linkSecret: null, phoneAllowed: () => true,
+      origin: "https://example.test", phoneAllowed: () => true,
     });
     await agent.handleEvent(text(ALICE, "新村で2人、サムギョプサル"));
     const view = line.messagesFor(ALICE).at(-1)!.message;
@@ -700,7 +700,7 @@ describe("DiningAgent: after a booking the agent keeps watching", () => {
     agent = new DiningAgent({
       store, line, travel: new FixedTravel(), calls,
       clock: () => clock, newId: () => `id-${String(++ids).padStart(6, "0")}`, keyOf: (raw) => `k:${raw}`,
-      origin: "https://example.test", linkSecret: null, phoneAllowed: () => true, callLimits: { perDay: 40, perRequesterPerDay: 1 },
+      origin: "https://example.test", phoneAllowed: () => true, callLimits: { perDay: 40, perRequesterPerDay: 1 },
     });
     await book();
     await agent.handleEvent(text(ALICE, "テスト店A 2人"));

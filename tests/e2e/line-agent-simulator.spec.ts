@@ -66,8 +66,9 @@ test("LINE agent checks a linked shop for today and calls it", async ({ page }) 
   await expect(page.getByText("予約が取れました（テスト）")).toBeVisible({ timeout: 20_000 });
 });
 
-test("route page links to the subway guide", async ({ page }) => {
-  await page.goto("/go?to=v:hongdae&from=r:test-shinchon-a&lang=ja");
-  await expect(page.getByRole("heading", { name: "弘大のライブ会場へ" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "地下鉄の案内を開く" })).toHaveAttribute("href", "/subway?to=239");
+test("retired web and PWA routes return 404", async ({ request }) => {
+  for (const path of ["/quests", "/subway", "/station-album", "/mobile-preview", "/go", "/manifest.webmanifest", "/api/v1/quests/nearby"]) {
+    expect((await request.get(path)).status()).toBe(404);
+  }
+  expect((await request.get("/")).status()).toBe(200);
 });

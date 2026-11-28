@@ -4,7 +4,6 @@
 // accepts inside the approved window (spec §3–§5, §8).
 import { buildCallInstructions } from "./call-brief";
 import { findClockTimes, interpret, normalizeText, parsePartySize, wantsCall, type Interpretation } from "./interpret";
-import { makeCardToken } from "./links";
 import type { LineGateway } from "./line/client";
 import type { LineEvent, LineMessage, LineSource } from "./line/types";
 import { conversationTarget } from "./line/webhook";
@@ -14,7 +13,7 @@ import { classifyCall, type TranscriptTurn } from "./outcome";
 import { computePlan, rankPlans, type CandidatePlan } from "./plan";
 import { searchCandidate, type PlaceSearch } from "./naver-search";
 import { findShopByName, identifyPlace, type LinkResolver } from "./identify";
-import { findArea, findAreaMentions, findMenu, findRestaurant, listRestaurants, menuNames, registerSearchRestaurant, stationAdventurePath } from "./places";
+import { findArea, findAreaMentions, findMenu, findRestaurant, listRestaurants, menuNames, registerSearchRestaurant } from "./places";
 import { decodePostback, type Postback } from "./postback";
 import { isActive, type AgentStore } from "./store";
 import type { CallFinished, CallPlacer } from "./telephony";
@@ -36,7 +35,6 @@ export type AgentDeps = {
   /** Keyed hash of raw LINE ids; raw ids never reach logs (spec §9). */
   keyOf: (raw: string) => string;
   origin: string;
-  linkSecret: string | null;
   phoneAllowed: (phoneRef: string) => boolean;
   /** Reads the text in an image the user sent (OCR). null = cannot read images here. */
   readImage?: ((messageId: string) => Promise<string | null>) | null;
@@ -176,10 +174,7 @@ export class DiningAgent {
         };
         next.status = "confirmed";
         next.selectedCandidateId = restaurant.id;
-        const token = this.deps.linkSecret
-          ? makeCardToken({ restaurantId: restaurant.id, partySize: approval.partySize, time: outcome.confirmedTime, alias: approval.alias, test: restaurant.test, expiresAt: addMinutes(outcome.confirmedTime, 6 * 60) }, this.deps.linkSecret)
-          : null;
-        messages.push(m.confirmedCard(next, next.reservation, restaurant, { origin: this.deps.origin, cardToken: token }, quote));
+        messages.push(m.confirmedCard(next, next.reservation, restaurant, this.deps.origin, quote));
         messages.push(this.planAfterBooking(next, restaurant, now));
       } else if (outcome.kind === "alternate_offered" && outcome.depositRequired) {
         next.status = "needs_decision";
@@ -642,16 +637,7 @@ export class DiningAgent {
       return;
     }
     const plan = this.planFor(next, candidateId, now)!;
-    await this.reply(ctx, [...this.overview(next, now, m.waitRecorded(next.lang, restaurant, plan)), ...this.waitIdea(next, plan)]);
-  }
-
-  /** A nearby mission while a remote wait runs, only when it still fits the schedule. */
-  private waitIdea(request: DiningRequest, plan: CandidatePlan): LineMessage[] {
-    const wait = plan.wait;
-    const restaurant = findRestaurant(plan.candidateId);
-    const path = restaurant ? stationAdventurePath(restaurant.areaId) : null;
-    if (!wait || !restaurant || !path || wait.basis !== "remote_from_observed" || (wait.minutes ?? 0) < 30 || plan.verdict === "late") return [];
-    return [m.waitTimeIdea(request, restaurant, wait.minutes!, this.deps.origin, path)];
+    await this.reply(ctx, this.overview(next, now, m.waitRecorded(next.lang, restaurant, plan)));
   }
 
   // ── Postbacks ─────────────────────────────────────────────────────────────
@@ -703,7 +689,7 @@ export class DiningAgent {
         const next = this.bump(request, now);
         next.selectedCandidateId = restaurant.id;
         if (!(await this.deps.store.save(next, request.revision))) return this.reply(ctx, [m.staleCard(lang)]);
-        await this.reply(ctx, [m.selectedMessage(next, restaurant, this.deps.origin)]);
+        await this.reply(ctx, [m.selectedMessage(next, restaurant)]);
         return;
       }
       case "alternatives": {
@@ -731,7 +717,7 @@ export class DiningAgent {
         wait.basis = postback.action === "wait_remote" ? "remote_from_observed" : "on_arrival";
         if (!(await this.deps.store.save(next, request.revision))) return this.reply(ctx, [m.staleCard(lang)]);
         const plan = this.planFor(next, restaurant.id, now)!;
-        await this.reply(ctx, [...this.overview(next, now, m.waitRecorded(lang, restaurant, plan)), ...this.waitIdea(next, plan)]);
+        await this.reply(ctx, this.overview(next, now, m.waitRecorded(lang, restaurant, plan)));
         return;
       }
       case "call_request":
@@ -815,10 +801,7 @@ export class DiningAgent {
         };
         const plan = this.planAfterBooking(next, restaurant, now);
         if (!(await this.deps.store.save(next, request.revision))) return this.reply(ctx, [m.staleCard(lang)]);
-        const token = this.deps.linkSecret
-          ? makeCardToken({ restaurantId: restaurant.id, partySize: approval.partySize, time: next.reservation.time, alias: approval.alias, test: next.reservation.test, expiresAt: addMinutes(next.reservation.time, 6 * 60) }, this.deps.linkSecret)
-          : null;
-        return this.reply(ctx, [m.confirmedCard(next, next.reservation, restaurant, { origin: this.deps.origin, cardToken: token }), plan]);
+        return this.reply(ctx, [m.confirmedCard(next, next.reservation, restaurant, this.deps.origin), plan]);
       }
       case "new_search": {
         const next = structuredClone(request);
@@ -992,7 +975,7 @@ export class DiningAgent {
       for (const reminder of next.reminders ?? []) if (due.some((d) => d.kind === reminder.kind)) reminder.sentAt = now;
       if (!(await this.deps.store.save(next, request.revision))) continue;
       this.log("reminder.sent", { count: due.length });
-      await this.push(next, due.map((reminder) => m.reminder(next, restaurant, reminder, this.deps.origin)));
+      await this.push(next, due.map((reminder) => m.reminder(next, restaurant, reminder)));
       return;
     }
   }

@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { getLineAgentRuntime } from "../../../../../../../modules/line-agent/runtime.server";
+import { getLineAgentRuntime, SIMULATOR_PREFIX } from "../../../../../../../modules/line-agent/runtime.server";
 import { sameToken } from "../../../../../../../modules/line-agent/tokens";
 import { createMethodNotAllowedHandler } from "../../../../../../../server/api-response";
 
@@ -21,8 +21,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
   if (!runtime.config.bridge || !sameToken(token, runtime.attemptToken(attemptId))) return new Response(null, { status: 401 });
   const request_ = await runtime.store.findByAttempt(attemptId);
-  const owner = request_?.replyTarget.startsWith("sim-") ? runtime.simulator : runtime.agent;
-  const instructions = await owner.callInstructions(attemptId);
+  if (!request_?.replyTarget.startsWith(SIMULATOR_PREFIX)) return new Response(null, { status: 404 });
+  const instructions = await runtime.simulator.callInstructions(attemptId);
   if (!instructions) return new Response(null, { status: 404 });
   return Response.json({ instructions }, { headers: { "cache-control": "no-store" } });
 }

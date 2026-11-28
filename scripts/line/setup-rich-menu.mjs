@@ -15,8 +15,6 @@ const HEIGHT = 843;
 const buttons = [
   { ja: "使い方", ko: "사용법", text: "使い方" },
   { ja: "写真を送る", ko: "사진 보내기", text: "写真を送る" },
-  { ja: "ごはんを探す", ko: "식당 찾기", text: "ごはんを探したい" },
-  { ja: "やめる", ko: "그만두기", text: "キャンセル" },
 ];
 
 async function renderImage() {
@@ -70,7 +68,7 @@ const { richMenuId } = await api("/v2/bot/richmenu", {
   body: JSON.stringify({
     size: { width: WIDTH, height: HEIGHT },
     selected: true,
-    name: "kokoseoul-main",
+    name: "ansim-main",
     chatBarText: "メニュー · 메뉴",
     areas: buttons.map((button, i) => ({
       bounds: { x: i * cellWidth, y: 0, width: i === buttons.length - 1 ? WIDTH - i * cellWidth : cellWidth, height: HEIGHT },

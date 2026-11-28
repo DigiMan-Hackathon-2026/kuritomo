@@ -2,13 +2,13 @@
 
 작성일 2026-11-28 · 상태 시연용
 
-LINE 1:1 채팅에서 클리닉 광고와 한국 약 포장 정보를 확인한다. 기존 식당 챗봇과 동일한 웹훅을 사용한다. 전용 테스트 채널을 쓰면 기존 채널의 응답을 바꾸지 않고 검사할 수 있다.
+LINE 1:1 채팅에서 클리닉 광고와 한국 약 포장 정보를 확인한다. 공식 LINE 웹훅은 클리닉과 약 사진을 처리한다. 전용 테스트 채널을 쓰면 시연 채널을 건드리지 않고 리허설할 수 있다.
 
 ## 실행
 
 1. 팀 [kusuri](https://github.com/DigiMan-Hackathon-2026/kusuri)를 실행한다. FastAPI를 LINE 앱에서만 접근 가능한 주소에 띄운다.
-2. LINE 앱에 `LINE_AGENT_DOMAIN=ansim`, `ANSIM_KUSURI_URL=http://127.0.0.1:8100`, `ANSIM_CLINIC_CATALOG=data/ansim/clinics.demo.json`을 설정한다.
-3. 로컬 시뮬레이터 `/dev/line-agent` 또는 전용 LINE 채널에서 테스트한다. 시뮬레이터는 로컬에서만 사용한다.
+2. LINE 앱에 `ANSIM_KUSURI_URL=http://127.0.0.1:8100`, `ANSIM_CLINIC_CATALOG=data/ansim/clinics.demo.json`을 설정한다.
+3. 전용 LINE 채널에서 테스트하거나, `ANSIM_SIMULATOR=photos`로 실행하고 로컬의 `/dev/line-agent`에 사진을 보낸다. 기본 시뮬레이터는 KAT 통화 리허설을 제공한다.
 4. Mac에서는 Apple Vision을 먼저 쓰도록 아래 명령으로 빌드하고 `ANSIM_MAC_OCR_BIN`에 실행 파일의 절대 경로를 설정한다. Tesseract를 쓰는 환경에서는 최초 실행 시 한국어·일본어 언어 데이터를 내려받으므로 시연 전에 샘플을 한 장 보내 준비한다.
 
 ```sh

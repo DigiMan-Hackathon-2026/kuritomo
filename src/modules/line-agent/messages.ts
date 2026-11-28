@@ -1,7 +1,6 @@
 // LINE messages in Japanese (default) and Korean with the same facts and the
 // same recovery actions in both (spec §3, AGENTS.md UX rules). Each message
 // leads with one main action.
-import { cardUrl, goUrl, placeRef } from "./links";
 import type { FlexBox, FlexBubble, FlexComponent, FlexImage, LineAction, LineMessage, QuickReply } from "./line/types";
 import type { CandidatePlan } from "./plan";
 import { findArea, menuNames } from "./places";
@@ -465,14 +464,9 @@ export function verifiedNone(request: DiningRequest): LineMessage {
   };
 }
 
-export function confirmedCard(request: DiningRequest, reservation: Reservation, restaurant: Restaurant, links: { origin: string; cardToken: string | null }, quote: string | null = null): LineMessage {
+export function confirmedCard(request: DiningRequest, reservation: Reservation, restaurant: Restaurant, origin: string, quote: string | null = null): LineMessage {
   const lang = request.lang;
   const title = reservation.test ? tr(lang, "予約が取れました（テスト）", "예약했어요 (테스트)") : tr(lang, "予約が取れました", "예약했어요");
-  const footer: FlexComponent[] = [
-    { type: "button", style: "primary", color: color.primary, height: "sm", action: { type: "uri", label: tr(lang, "お店への行き方を見る", "식당으로 가는 길 보기"), uri: goUrl(links.origin, { to: placeRef({ restaurantId: restaurant.id }), from: request.areaId ? `a:${request.areaId}` : undefined, lang }) } },
-  ];
-  if (links.cardToken) footer.push({ type: "button", style: "secondary", height: "sm", action: { type: "uri", label: tr(lang, "韓国語の予約カード", "한국어 예약 카드"), uri: cardUrl(links.origin, links.cardToken, lang) } });
-  if (request.nextPlace) footer.push({ type: "button", style: "link", height: "sm", action: { type: "uri", label: tr(lang, "次の予定への行き方", "다음 일정으로 가는 길"), uri: goUrl(links.origin, { to: placeRef(request.nextPlace), from: placeRef({ restaurantId: restaurant.id }), lang }) } });
   const field = (label: string, value: string): FlexBox => vbox([text(label, { size: "xxs", color: color.muted }), text(value, { size: "md", weight: "bold" })], { spacing: "none", flex: 1 });
   const evidence =
     reservation.evidence === "call_accept"
@@ -493,7 +487,7 @@ export function confirmedCard(request: DiningRequest, reservation: Reservation, 
     altText: `${title} ${name(lang, restaurant)} ${formatSeoulTime(reservation.time)}`,
     contents: {
       type: "bubble",
-      ...(heroImage(links.origin, restaurant.areaId) ? { hero: heroImage(links.origin, restaurant.areaId) } : {}),
+      ...(heroImage(origin, restaurant.areaId) ? { hero: heroImage(origin, restaurant.areaId) } : {}),
       header: vbox(
         [
           text(title, { size: "sm", weight: "bold", color: "#ffffff" }),
@@ -507,19 +501,14 @@ export function confirmedCard(request: DiningRequest, reservation: Reservation, 
         text(evidence, { size: "xs", color: color.muted }),
         ...(quote ? [text(tr(lang, `お店の返事（韓国語）：「${quote}」`, `가게 답변: "${quote}"`), { size: "xs", color: color.muted })] : []),
       ]),
-      footer: vbox(footer),
     },
   };
 }
 
 // ── Selection, routing, notices ──────────────────────────────────────────────
 
-export function selectedMessage(request: DiningRequest, restaurant: Restaurant, origin: string): LineMessage {
+export function selectedMessage(request: DiningRequest, restaurant: Restaurant): LineMessage {
   const lang = request.lang;
-  const footer: FlexComponent[] = [
-    { type: "button", style: "primary", color: color.primary, height: "sm", action: { type: "uri", label: tr(lang, "お店への行き方を見る", "식당으로 가는 길 보기"), uri: goUrl(origin, { to: placeRef({ restaurantId: restaurant.id }), from: request.areaId ? `a:${request.areaId}` : undefined, lang }) } },
-  ];
-  if (request.nextPlace) footer.push({ type: "button", style: "link", height: "sm", action: { type: "uri", label: tr(lang, "次の予定への行き方", "다음 일정으로 가는 길"), uri: goUrl(origin, { to: placeRef(request.nextPlace), from: placeRef({ restaurantId: restaurant.id }), lang }) } });
   return {
     type: "flex",
     altText: tr(lang, `${restaurant.nameJa}に行きます`, `${restaurant.nameKo}로 가요`),
@@ -529,7 +518,6 @@ export function selectedMessage(request: DiningRequest, restaurant: Restaurant, 
         text(tr(lang, `${restaurant.nameJa}に行きます`, `${restaurant.nameKo}로 가요`), { size: "md", weight: "bold" }),
         text(tr(lang, "行き先を決めただけで、予約はまだです。", "목적지만 정했고, 예약은 아직이에요."), { size: "xs", color: color.muted }),
       ]),
-      footer: vbox(footer),
     },
   };
 }
@@ -587,16 +575,6 @@ export function arrivalTimePassed(lang: Lang, place: Place, arriveBy: string): L
 }
 
 /** Offered only when a remote wait leaves free time before the seat is ready (spec §4). */
-export function waitTimeIdea(request: DiningRequest, restaurant: Restaurant, minutes: number, origin: string, path: string): LineMessage {
-  const lang = request.lang;
-  const label = tr(lang, "駅のまわりのミッション", "역 주변 미션 보기");
-  return {
-    type: "text",
-    text: tr(lang, `${restaurant.nameJa}の順番まで約${duration(lang, minutes)}あります。呼ばれる時間に戻れる範囲で、駅のまわりの小さなミッションもどうですか？`, `${restaurant.nameKo} 차례까지 약 ${duration(lang, minutes)} 남았어요. 부를 때 돌아올 수 있는 범위에서 역 주변 작은 미션은 어때요?`),
-    quickReply: quickReply([{ type: "uri", label, uri: new URL(path, origin).toString() }]),
-  };
-}
-
 export function waitRecorded(lang: Lang, restaurant: Restaurant, plan: CandidatePlan): string {
   if (plan.verdict === "late") return tr(lang, `${restaurant.nameJa}は締切に${plan.marginMinutes}分遅れる見込みです。`, `${restaurant.nameKo}는 ${plan.marginMinutes}분 늦을 것 같아요.`);
   if (plan.verdict === "fits") return tr(lang, `${restaurant.nameJa}は間に合う見込みです。`, `${restaurant.nameKo}는 시간 안에 들어갈 수 있을 것 같아요.`);
@@ -852,26 +830,26 @@ export function afterBookingPlan(request: DiningRequest, restaurant: Restaurant,
 }
 
 /** The pushes the agent sends on its own after a booking. */
-export function reminder(request: DiningRequest, restaurant: Restaurant, item: Reminder, origin: string): LineMessage {
+export function reminder(request: DiningRequest, restaurant: Restaurant, item: Reminder): LineMessage {
   const lang = request.lang;
   const reservation = request.reservation!;
   const state = request.candidates.find((c) => c.restaurantId === restaurant.id);
   if (item.kind === "leave_for_shop") {
     const minutes = state?.toRestaurant?.minutes;
-    const label = tr(lang, "お店への行き方", "가게로 가는 길");
+
     return {
       type: "text",
       text: tr(lang, `そろそろ出発の時間です（${formatSeoulTime(item.leaveAt)}）。${restaurant.nameJa}の${formatSeoulTime(reservation.time)}の予約に間に合います${minutes ? `（お店まで約${minutes}分）` : ""}。`, `슬슬 출발할 시간이에요 (${formatSeoulTime(item.leaveAt)}). ${restaurant.nameKo} ${formatSeoulTime(reservation.time)} 예약에 맞출 수 있어요${minutes ? ` (가게까지 약 ${minutes}분)` : ""}.`),
-      quickReply: quickReply([{ type: "uri", label, uri: goUrl(origin, { to: placeRef({ restaurantId: restaurant.id }), lang }) }]),
+
     };
   }
   const next = request.nextPlace!;
   const minutes = state?.toNext?.minutes;
-  const label = tr(lang, "次の予定への行き方", "다음 일정으로 가는 길");
+
   return {
     type: "text",
     text: tr(lang, `${formatSeoulTime(request.arriveBy!)}に${next.nameJa}に着くには、そろそろお店を出る時間です（${formatSeoulTime(item.leaveAt)}）${minutes ? `。移動は約${minutes}分` : ""}。`, `${formatSeoulTime(request.arriveBy!)}에 ${next.nameKo}에 도착하려면 슬슬 가게에서 나올 시간이에요 (${formatSeoulTime(item.leaveAt)})${minutes ? `. 이동은 약 ${minutes}분` : ""}.`),
-    quickReply: quickReply([{ type: "uri", label, uri: goUrl(origin, { to: placeRef(next), from: placeRef({ restaurantId: restaurant.id }), lang }) }]),
+
   };
 }
 

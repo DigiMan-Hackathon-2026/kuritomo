@@ -1,18 +1,19 @@
-# 여기서울 · ココソウル Hackathon
+# 찍으면 안심 · LINE Agent
 
-서울에 있는 일본인이 새로운 로컬 경험을 발견하고 실행하도록 돕는 서비스의 개인 작업 저장소입니다.
+LINE에 클리닉 광고와 약 포장 사진을 보내면 심평원·식약처 자료와 현장에서 쓸 한국어 질문을 받을 수 있습니다.
 
-## LINE 여행 비서 (2026-11-25 피벗)
-
-일본인 여행객이 LINE에 일본어로 부탁하면 식당 후보를 찾고, 다음 일정에 맞는지 계산하고, 승인받은 조건 안에서 AI가 한국어로 가게에 전화해 예약한 뒤, 여기서울 지하철 안내로 길을 이어 줍니다. KokoSeoul `a855c50`에서 시작했습니다.
-
-- [LINE 여행 비서 스펙](docs/LINE_AGENT_SPEC.md)
-- [구현 계획과 데모 범위](docs/LINE_AGENT_BUILD_PLAN.md)
-- [실행 안내 (시뮬레이터 · 실제 LINE · 실제 전화)](docs/LINE_AGENT_RUNBOOK.md)
+- [찍으면 안심 실행·검증 안내](docs/ANSIM_RUNBOOK.md)
+- [KAT 음성 중계와 로컬 통화 리허설](docs/LINE_AGENT_RUNBOOK.md)
 - [통화 연결 검증 스파이크](spikes/call/README.md)
-- [찍으면 안심 실기기 테스트](docs/ANSIM_RUNBOOK.md)
 
-B2C 반응형 웹과 설치 가능한 PWA를 먼저 구현하고, 사용자와 공급자의 요구가 확인되면 B2B 운영 기능을 추가합니다. 웹과 홈 화면 설치 앱은 같은 코드와 배포 버전을 사용합니다.
+공개 LINE 웹훅은 찍으면 안심을 실행합니다. `/dev/line-agent`와 `/dev/line-agent/console`은 로컬 리허설에 사용합니다. 이 리허설에서는 식당 예약 시나리오를 테스트 데이터로 사용합니다.
+
+## 이전 프로젝트 기록
+
+아래 문서와 설정 예시는 이전 여기서울 웹·PWA 개발 기록입니다. 퀘스트·지하철·역 도감 화면과 관련 웹 API는 이 저장소의 실행 범위에서 제외했습니다. 기존 설계, 리서치와 DB 마이그레이션 이력은 참고용으로 보존합니다.
+
+- [이전 LINE 여행 비서 스펙](docs/LINE_AGENT_SPEC.md)
+- [이전 LINE 여행 비서 구현 계획](docs/LINE_AGENT_BUILD_PLAN.md)
 
 ## 설계 문서
 

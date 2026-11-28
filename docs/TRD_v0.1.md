@@ -34,7 +34,7 @@
 3. **승차 방향 모드**는 현재 역번호와 역명을 먼저 대조하고, 스크린도어 표지 화살표가 가리키는 인접 역번호를 읽어 노선 그래프와 선택 경로의 다음 역에 대조한다. 현재 역의 역번호·역명에는 OCR 신뢰도 64 이상, 인접 역번호에는 76 이상을 요구한다. 실시간 영상에서 같은 결과를 두 번 읽은 뒤 표시한다. 저장 사진도 동일한 대조 로직을 사용한다. 다른 승강장, 다른 방향, 판독 보류는 별개의 결과다.
 4. **남은 개선**은 실기기에서 받은 실제 영상 해상도와 단계별 실패 확인, 작은 역번호 영역의 선명한 프레임 선택이다. 을지로3가·불광역 원본을 브라우저 영상으로 넣은 검증과 이미지 파일 검증은 완료했다. 휴대폰으로 현장 표지나 모니터를 직접 촬영하는 조건의 성공률은 미측정이다.
 
-[카메라 화면](../src/components/subway-sign-camera.tsx) · [승차 방향 판정](../src/modules/transit/station-sign.ts) · [OCR 처리](../src/modules/transit/sign-ocr.client.ts) · [브라우저 검수](../tests/e2e/subway-sign-camera.spec.ts)
+[카메라 화면](https://github.com/DigiMan-Hackathon-2026/line-agent/blob/9d2b3d00bb08af068f785fec594deeb4d45d02c4/src/components/subway-sign-camera.tsx) · [승차 방향 판정](../src/modules/transit/station-sign.ts) · [OCR 처리](../src/modules/transit/sign-ocr.client.ts) · [브라우저 검수](https://github.com/DigiMan-Hackathon-2026/line-agent/blob/9d2b3d00bb08af068f785fec594deeb4d45d02c4/tests/e2e/subway-sign-camera.spec.ts)
 
 ## 데이터와 배포 운영
 

@@ -31,7 +31,7 @@ describe.skipIf(!token)("LINE message validation (live)", () => {
     const jobs: CallJob[] = [];
     const calls: CallPlacer = { kind: "simulator", place: async (job) => (jobs.push(job), `SIM-${job.attemptId}`) };
     const travel = { leg: async (_from: unknown, _to: unknown, now: string): Promise<TravelLeg> => ({ minutes: 8, mode: "walk", provider: "estimate", fetchedAt: now }) };
-    const agent = new DiningAgent({ store: new MemoryAgentStore(), line, travel, calls, clock: () => clock, newId: () => `id${String(++n).padStart(8, "0")}`, keyOf: (raw) => `k:${raw}`, origin: "https://example.com", linkSecret: "secret", phoneAllowed: () => true });
+    const agent = new DiningAgent({ store: new MemoryAgentStore(), line, travel, calls, clock: () => clock, newId: () => `id${String(++n).padStart(8, "0")}`, keyOf: (raw) => `k:${raw}`, origin: "https://example.com", phoneAllowed: () => true });
     const user = "Uvalidate0001";
     const send = async (payload: { text?: string; data?: string }) => {
       const replyToken = `rt${++n}`;
