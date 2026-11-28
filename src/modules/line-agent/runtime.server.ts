@@ -4,6 +4,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { getTmapWalkingRoute } from "../routing/tmap-walking.server";
 import { DiningAgent } from "./agent";
 import { AnsimAgent } from "../ansim/agent";
+import { ansimImageReader } from "../ansim/ocr.server";
 import { clinicCatalog, kusuriLookup } from "../ansim/adapters.server";
 import { CallBoard } from "./call-board";
 import { readLineAgentConfig, type LineAgentConfig } from "./config";
@@ -159,14 +160,15 @@ function createRuntime(): LineAgentRuntime {
   const ansim = process.env.LINE_AGENT_DOMAIN === "ansim";
   const clinics = clinicCatalog(process.env.ANSIM_CLINIC_CATALOG);
   const drugs = ansim ? kusuriLookup(process.env.ANSIM_KUSURI_URL) : null;
+  const readPrivateImage = ansimImageReader(process.env.ANSIM_MAC_OCR_BIN);
   const readPrivateLineImage = async (id: string) => {
     const image = accessToken ? await fetchLineImage(id, accessToken) : null;
-    return image ? readImageText(image) : null;
+    return image ? readPrivateImage(image) : null;
   };
   const readPrivateSimulatorImage = async (id: string) => {
     const image = simulatorImages.get(id);
     simulatorImages.delete(id);
-    return image ? readImageText(image) : null;
+    return image ? readPrivateImage(image) : null;
   };
   const runtime: LineAgentRuntime = {
     config, store, agent, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,

@@ -9,7 +9,11 @@ LINE 1:1 채팅에서 클리닉 광고와 한국 약 포장 정보를 확인한�
 1. 팀 [kusuri](https://github.com/DigiMan-Hackathon-2026/kusuri)를 실행한다. FastAPI를 LINE 앱에서만 접근 가능한 주소에 띄운다.
 2. LINE 앱에 `LINE_AGENT_DOMAIN=ansim`, `ANSIM_KUSURI_URL=http://127.0.0.1:8100`, `ANSIM_CLINIC_CATALOG=data/ansim/clinics.demo.json`을 설정한다.
 3. 로컬 시뮬레이터 `/dev/line-agent` 또는 전용 LINE 채널에서 테스트한다. 시뮬레이터는 로컬에서만 사용한다.
-4. OCR은 최초 실행 시 한국어·일본어 언어 데이터를 내려받으므로 시연 전에 샘플을 한 장 보내 준비한다.
+4. Mac에서는 Apple Vision을 먼저 쓰도록 아래 명령으로 빌드하고 `ANSIM_MAC_OCR_BIN`에 실행 파일의 절대 경로를 설정한다. Tesseract를 쓰는 환경에서는 최초 실행 시 한국어·일본어 언어 데이터를 내려받으므로 시연 전에 샘플을 한 장 보내 준비한다.
+
+```sh
+clang -fmodules -framework Foundation -framework Vision scripts/ansim/vision-ocr.m -o /tmp/ansim-vision-ocr
+```
 
 ## 확인 시나리오
 

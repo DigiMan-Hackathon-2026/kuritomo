@@ -17,7 +17,7 @@ function image(id: string, group = false): LineEvent {
   };
 }
 function setup() {
-  const names = new Map([["clinic", "例クリニック 서울 예시로 1"], ["unclear", "例クリニック"], ["medicine", "이름 홍길동 타이레놀정500mg"], ["ambiguous", "타이레놀정"]]);
+  const names = new Map([["clinic", "例クリニック 서울 예시로 1"], ["unclear", "例クリニック"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
   const readImage = vi.fn(async (id: string) => names.get(id) ?? null);
   const match = vi.fn<DrugLookup["match"]>(async ([input]) => input === "타이레놀정"
     ? [{ input, status: "found", item_seq: null, candidate_items: [item] }]
@@ -42,7 +42,7 @@ describe("찍으면 안심 LINE flow", () => {
     await agent.handleEvent(image("medicine"));
     expect(output()).toContain("접수처에 보여줄 질문");
     expect(output()).toContain("약사에게 보여줄 질문");
-    expect(match).toHaveBeenCalledWith(["타이레놀정500mg"]);
+    expect(match).toHaveBeenCalledWith(["타이레놀 정 500밀리그램"]);
     expect(info).toHaveBeenCalledWith(item.item_seq);
     expect(output()).toContain("공식 원문");
     expect(output()).not.toContain("홍길동");
