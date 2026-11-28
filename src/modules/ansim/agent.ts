@@ -45,7 +45,10 @@ function key(text: string) {
 }
 
 function drugKey(name: string) {
-  return key(name.replace(/\s*\([^()]*\)\s*$/u, "").replace(/밀리그램|밀리그람/g, "mg"));
+  return name.normalize("NFKC").toLowerCase()
+    .replace(/\s*\([^()]*\)\s*$/u, "")
+    .replace(/밀리그램|밀리그람/g, "mg")
+    .replace(/\s+/g, "");
 }
 
 function drugNames(text: string) {
@@ -63,7 +66,14 @@ function message(text: string, camera = false): LineMessage {
 function findClinics(clinics: Clinic[], input: string) {
   const normalized = key(input);
   const matches = clinics.filter((clinic) => [clinic.name, ...clinic.aliases].map(key).some((alias) => alias.length >= 4 && normalized.includes(alias)));
-  return { matches, addressed: matches.filter(({ address }) => normalized.replace("서울특별시", "서울").includes(key(address).replace("서울특별시", "서울"))) };
+  const normalizeAddress = (value: string) => value.normalize("NFKC").toLowerCase().replace(/서울특별시/g, "서울");
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const addressText = normalizeAddress(input);
+  const addressed = matches.filter(({ address }) => {
+    const literal = [...normalizeAddress(address).replace(/\s+/g, "")].map(escape).join("\\s*");
+    return new RegExp(`${literal}(?!\\d|\\s*(?:[-–—]|번길))`, "u").test(addressText);
+  });
+  return { matches, addressed };
 }
 
 function clinicMessages({ matches, addressed }: ReturnType<typeof findClinics>): LineMessage[] {

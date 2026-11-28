@@ -38,11 +38,31 @@ export async function fetchLineImage(messageId: string, accessToken: string): Pr
   if (!/^\d{1,32}$/.test(messageId)) return null;
   const response = await fetch(`https://api-data.line.me/v2/bot/message/${messageId}/content`, {
     headers: { Authorization: `Bearer ${accessToken}` },
+    redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
-  if (!response.ok) return null;
-  const length = Number(response.headers.get("content-length") ?? 0);
-  if (length > MAX_BYTES) return null;
-  const buffer = Buffer.from(await response.arrayBuffer());
-  return buffer.length > MAX_BYTES ? null : buffer;
+  const { body } = response;
+  if (!body) return null;
+  if (response.status !== 200 || Number(response.headers.get("content-length")) > MAX_BYTES) {
+    await body.cancel().catch(() => undefined);
+    return null;
+  }
+
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return size ? Buffer.concat(chunks, size) : null;
+      size += value.byteLength;
+      if (size > MAX_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
 }
