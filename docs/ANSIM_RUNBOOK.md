@@ -27,12 +27,12 @@ clang -fmodules -framework Foundation -framework Vision scripts/ansim/vision-ocr
 
 클리닉 시연 카탈로그는 심평원에 공개된 1개 기관의 이름과 주소를 담고 있다. 카탈로그를 교체할 때 기관별 공식 URL과 확인한 날짜를 기록하고, 외국인환자 유치 등록은 같은 지점의 공식 출처를 별도로 확인한 경우에만 채운다.
 
-### 팀 매칭 모델 v1.2.0
+### 팀 매칭 모델 v1.2.1
 
 같은 기기에 모델의 Python 환경을 준비한다. 팀 저장소에 접근할 수 있는 Hugging Face 계정으로 로그인한 뒤 다음 리비전을 앱 소스 밖에 받는다. 모델 README에 따라 Python 3.13 환경에 `requirements.txt`, `fastapi`, `uvicorn`을 설치한다.
 
 ```sh
-hf download chikumyeon-team/chikumyeon-matching --revision c8c257d41ebb9def6f0d1ef42aa182b00bc1a3c9 --local-dir chikumyeon-matching
+hf download chikumyeon-team/chikumyeon-matching --revision 272c0a1905d2b4d22519f5ec9eba1d8931eaf8b5 --local-dir chikumyeon-matching
 cd chikumyeon-matching
 python -X utf8 -m uvicorn examples.server:app --host 127.0.0.1 --port 8101 --no-access-log
 ```

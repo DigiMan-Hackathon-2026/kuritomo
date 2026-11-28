@@ -2,7 +2,7 @@ import "server-only";
 
 import type { Clinic, ClinicLookup, MatchingLookup } from "./agent";
 
-// Opening records bundled with chikumyeon-matching v1.2.0.
+// Opening records bundled with chikumyeon-matching v1.2.1.
 const CLINIC_RECORD_DATE = "2025-12-31";
 
 function record(value: unknown): Record<string, unknown> {
