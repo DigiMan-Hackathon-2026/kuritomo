@@ -143,6 +143,31 @@ describe("찍으면 안심 LINE flow", () => {
     }));
   });
 
+  it("skips both upstreams for an exact local clinic address", async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new Error("Unexpected upstream call"));
+    vi.stubGlobal("fetch", fetchMock);
+    const { agent, output } = setup(chikumyeonLookup("http://127.0.0.1:8101"), kurinikkuLookup("http://127.0.0.1:8000"));
+    await agent.handleEvent(image("clinic"));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(output()).toContain("심평원 자료에서 확인");
+  });
+
+  it("records a Kurinikku outage before tracing a safe model fallback", async () => {
+    const row = { name: "다른의원", address: "서울 다른로 13", ykiho: "ABC123" };
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error("Endpoint down"))
+      .mockResolvedValueOnce(Response.json({ card_code: "candidates", candidates: [row] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { agent, readImage, output, events } = setup(chikumyeonLookup("http://127.0.0.1:8101"), kurinikkuLookup("http://127.0.0.1:8000"));
+    readImage.mockResolvedValueOnce("別の医院");
+    await agent.handleEvent(image("fallback"));
+    expect(output()).toContain("지점을 확인하지 못했어요");
+    expect(output()).not.toContain("심평원 자료에서 확인");
+    expect(events).toEqual(expect.arrayContaining([
+      expect.objectContaining({ stage: "kurinikku", outcome: "error" }),
+      expect.objectContaining({ stage: "clinic_model", outcome: "ok" }),
+    ]));
+  });
+
   it("correlates only operational data and records a LINE reply failure", async () => {
     const { agent, events, line } = setup();
     vi.spyOn(line, "reply").mockRejectedValueOnce(new Error("Secret upstream text"));

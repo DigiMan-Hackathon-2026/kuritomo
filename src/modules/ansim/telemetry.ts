@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-export type Stage = "received" | "deduplication" | "download" | "ocr" | "clinic_lookup" | "drug_match" | "drug_info" | "reply" | "total";
+export type Stage = "received" | "deduplication" | "download" | "ocr" | "clinic_lookup" | "kurinikku" | "clinic_model" | "drug_match" | "drug_model" | "drug_info" | "reply" | "total";
 export type Outcome = "ok" | "error" | "empty" | "retry" | "partial" | "unavailable" | "duplicate" | "help";
 export type Event = { id: string; at: string; stage: Stage; outcome: Outcome; ms: number };
 export type Reporter = (event: Event) => void;

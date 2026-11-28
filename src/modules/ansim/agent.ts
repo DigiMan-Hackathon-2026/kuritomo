@@ -184,12 +184,15 @@ export class AnsimAgent {
     if (photoId || isClinicQuery) {
       const matches = await trace.step("clinic_lookup", async () => {
         const local = findClinics(await this.options.clinics(), input);
-        if (!(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
-        const result = await this.options.clinicLookup?.(input).catch(() => null);
-        const confirmed = result?.confirmed ? clinicsAtAddress([result.confirmed], input) : [];
-        if (confirmed.length && result) return { matches: result.candidates, addressed: confirmed };
-        if (local.addressed.length) return local;
-        const model = result ?? await this.options.matching?.clinic(input).catch(() => null);
+        if (local.addressed.length === 1 || !(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
+        const lookup = this.options.clinicLookup;
+        const matching = this.options.matching;
+        const result = lookup
+          ? await trace.step("kurinikku", () => lookup(input), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          : null;
+        const model = result ?? (matching
+          ? await trace.step("clinic_model", () => matching.clinic(input), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          : null);
         if (!model?.candidates.length) return local;
         return {
           matches: model.candidates,
@@ -215,7 +218,7 @@ export class AnsimAgent {
       const matches = await Promise.all(names.map(async (name) => {
         const exact = local?.find(({ input }) => input === name);
         if (confirmedDrugCode(name, exact)) return exact;
-        return await matching.drug(name).catch(() => null) ?? exact;
+        return await trace.step("drug_model", () => matching.drug(name), (match) => match ? "ok" : "empty").catch(() => null) ?? exact;
       }));
       if (!local && matches.every((match) => !match)) throw new Error("Drug match unavailable");
       return matches.filter((match): match is DrugMatch => Boolean(match));

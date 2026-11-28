@@ -47,7 +47,7 @@ LINE 앱의 `.env.local`에 `ANSIM_MATCHING_URL=http://127.0.0.1:8101`을 넣고
 uv run python -c "from kurinikku.api import create_app; from kurinikku.service import ClinicService; import uvicorn; uvicorn.run(create_app(ClinicService.from_env(with_reader=False)), host='127.0.0.1', port=8000, access_log=False)"
 ```
 
-LINE 앱에 `ANSIM_KURINIKKU_URL=http://127.0.0.1:8000`을 설정한다. Kurinikku에 `CLINIC_API_TOKEN`을 설정했다면 같은 값을 LINE 앱의 `ANSIM_KURINIKKU_TOKEN`에 넣는다. 클리닉 조회는 OCR 텍스트를 `/v1/clinic/identify-reading`으로 보내며, 지점 주소를 확인한 뒤 기존 한·일 정보 카드를 보여 준다. 서버 오류가 나면 기존 클리닉 조회 경로를 사용한다. 같은 채팅의 약품 이름 확인과 공식 정보 조회는 Kusuri의 `/v1/drug/prescription`과 `/v1/drug/info`를 그대로 사용한다.
+LINE 앱에 `ANSIM_KURINIKKU_URL=http://127.0.0.1:8000`을 설정한다. Kurinikku에 `CLINIC_API_TOKEN`을 설정했다면 같은 값을 LINE 앱의 `ANSIM_KURINIKKU_TOKEN`에 넣는다. 로컬 카탈로그에서 주소가 일치하는 지점 한 곳이 확인되면 즉시 정보를 보여 준다. 그 외에는 OCR 텍스트를 Kurinikku의 `/v1/clinic/identify-reading`으로 보내고, 지점 주소를 확인한 뒤 한·일 정보 카드를 보여 준다. Kurinikku 호출이 실패하면 매칭 모델 또는 로컬 후보로 이어진다. 대시보드에는 Kurinikku와 매칭 모델의 소요 시간·오류가 각각 표시된다. 같은 채팅의 약품 이름 확인과 공식 정보 조회는 Kusuri의 `/v1/drug/prescription`과 `/v1/drug/info`를 그대로 사용한다.
 
 ## Mac에서 모니터링
 

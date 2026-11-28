@@ -8,7 +8,8 @@ if (!token || token.length < 32) throw new Error("ANSIM_MONITOR_TOKEN must have 
 
 const stageLabels = {
   received: "수신", deduplication: "중복 확인", download: "사진 다운로드", ocr: "문자 인식",
-  clinic_lookup: "클리닉 조회", drug_match: "약 매칭", drug_info: "약 정보 조회", reply: "LINE 답장", total: "전체",
+  clinic_lookup: "클리닉 조회", kurinikku: "Kurinikku 조회", clinic_model: "클리닉 매칭 모델",
+  drug_match: "약 매칭", drug_model: "약 매칭 모델", drug_info: "약 정보 조회", reply: "LINE 답장", total: "전체",
 };
 const outcomeLabels = {
   ok: "성공", error: "실패", empty: "결과 없음", retry: "추가 확인 요청", partial: "일부 확인",
