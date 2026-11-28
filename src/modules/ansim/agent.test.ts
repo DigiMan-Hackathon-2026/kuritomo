@@ -18,7 +18,7 @@ function image(id: string, group = false): LineEvent {
   };
 }
 function setup() {
-  const names = new Map([["clinic", "例クリニック 서울 예시로 1"], ["unclear", "例クリニック"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
+  const names = new Map([["clinic", "例クリニック 서울 예시로 1 2층"], ["unclear", "例クリニック"], ["wrong-address", "例クリニック 서울 예시로 10"], ["sub-address", "例クリニック 서울 예시로 1-1"], ["decimal", "예시약정2.5mg"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
   const readImage = vi.fn(async (id: string) => names.get(id) ?? null);
   const match = vi.fn<DrugLookup["match"]>(async ([input]) => input === "타이레놀정"
     ? [{ input, status: "found", item_seq: null, candidate_items: [item] }]
@@ -62,6 +62,22 @@ describe("찍으면 안심 LINE flow", () => {
     expect(output()).toContain("제품을 특정하지 못했어요");
     expect(info).not.toHaveBeenCalled();
   });
+  it("requires the full clinic building number", async () => {
+    const { agent, output } = setup();
+    await agent.handleEvent(image("wrong-address"));
+    await agent.handleEvent(image("sub-address"));
+    expect(output()).not.toContain("심평원 자료에서 확인");
+    expect(output().match(/지점을 확인하지 못했어요/g)).toHaveLength(2);
+  });
+
+  it("keeps a decimal strength distinct from the larger strength", async () => {
+    const { agent, match, info, output } = setup();
+    match.mockResolvedValueOnce([{ input: "예시약정2.5mg", status: "found", matched_by: "product_name", name: "예시약정25밀리그램", item_seq: "202106092" }]);
+    await agent.handleEvent(image("decimal"));
+    expect(info).not.toHaveBeenCalled();
+    expect(output()).toContain("제품을 특정하지 못했어요");
+  });
+
   it("correlates only operational data and records a LINE reply failure", async () => {
     const { agent, events, line } = setup();
     vi.spyOn(line, "reply").mockRejectedValueOnce(new Error("Secret upstream text"));
