@@ -65,68 +65,71 @@ describe("찍으면 안심 LINE flow", () => {
     expect(clinicPhoto).toHaveBeenCalledTimes(1);
   });
 
-  it("uses Kusuri photo matches and falls back to local OCR with the same bytes on a reader failure", async () => {
+  it("shows names without strength and falls back to local OCR with the same photo bytes", async () => {
     const bytes = Buffer.from("image");
     const drugPhoto = vi.fn<NonNullable<DrugLookup["photo"]>>()
-      .mockResolvedValueOnce([{ ...item, input: "타이레놀정500밀리그람", status: "found", matched_by: "product_name" }])
+      .mockResolvedValueOnce(["타이레놀정", "타이레놀정500밀리그람", "시험시럽100mg/5mL", "비타민B12"])
       .mockRejectedValueOnce(new Error("Reader offline"));
     const { agent, readImage, match, info, output } = setup(null, null, { loadImage: async () => bytes, drugPhoto });
     const choose = (id: string) => textEvent(id, "薬の箱の写真を確認 · 약 포장 사진 확인");
     await agent.handleEvent(choose("drug-choice"));
     await agent.handleEvent(image("drug-photo"));
-    expect(info).toHaveBeenCalledWith(item.item_seq);
-    expect(match).not.toHaveBeenCalled();
+    expect(output()).toContain("사진에서 읽은 약 이름");
+    expect(output().match(/・타이레놀정/g)).toHaveLength(1);
+    expect(output()).toContain("시험시럽");
+    expect(output()).toContain("비타민B12");
+    expect(output()).not.toMatch(/500밀리그람|100mg|5mL|의약품 공식 정보/);
     expect(readImage).not.toHaveBeenCalled();
     await agent.handleEvent(choose("drug-retry"));
     await agent.handleEvent(image("medicine"));
     expect(readImage).toHaveBeenCalledWith("medicine", expect.anything(), bytes);
-    expect(match).toHaveBeenCalledTimes(1);
-    expect(output()).toContain("의약품 공식 정보");
+    expect(output()).toContain("・타이레놀 정");
+    expect(output()).not.toContain("홍길동");
+    expect(match).not.toHaveBeenCalled();
+    expect(info).not.toHaveBeenCalled();
   });
 
-  it.each([4, 10])("shows all %i products from one Kusuri photo within LINE's reply limit", async (count) => {
-    const products = Array.from({ length: count }, (_, index) => ({
-      input: `테스트약${index}정`, name: `테스트약${index}정`, item_seq: String(100000000 + index),
-      status: index < 2 ? "ambiguous" : "found", matched_by: "product_name",
+  it.each([[4, false], [10, true]])("shows all %i readable drug names in a single LINE reply", async (count, hasReadings) => {
+    const readings = Array.from({ length: count }, (_, index) => ({
+      name: `테스트약${index}정`, strength: null,
     }));
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "ok", drugs: products })));
-    const { agent, info, line, output, readImage } = setup(null, null, {
+    const response = hasReadings
+      ? { status: "ok", read: readings, drugs: [] }
+      : { status: "ok", drugs: readings.map(({ name }) => ({ input: name, status: "ambiguous" })) };
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json(response)));
+    const { agent, info, line, readImage } = setup(null, null, {
       loadImage: async () => Buffer.from("image"),
       drugPhoto: kusuriLookup("http://127.0.0.1:8100")?.photo,
     });
-    info.mockImplementation(async (code) => ({
-      status: "ok",
-      product: products.find(({ item_seq }) => item_seq === code)!,
-      ingredients: [{ ko: "시험 성분", ja: "試験用の成分" }],
-      source: { efficacy: ["공식 원문".repeat(400)], cautions: [] },
-    }));
     await agent.handleEvent(textEvent("photo-mode", "薬の箱の写真を確認 · 약 포장 사진 확인"));
     const before = line.sent.length;
     await agent.handleEvent(image("many-products"));
     const reply = line.sent.slice(before).map(({ message }) => message);
-    expect(reply).toHaveLength(5);
-    expect(reply.every((item) => item.type === "text" && item.text.length <= 5000)).toBe(true);
-    expect(info).toHaveBeenCalledTimes(count - 2);
+    expect(reply).toHaveLength(1);
+    expect(reply[0].type).toBe("text");
+    if (reply[0].type === "text") {
+      for (const { name } of readings) expect(reply[0].text).toContain(name);
+      expect(reply[0].text.length).toBeLessThanOrEqual(5000);
+    }
+    expect(info).not.toHaveBeenCalled();
     expect(readImage).not.toHaveBeenCalled();
-    for (const product of products) expect(output()).toContain(product.name);
-    expect(output()).toContain("itemSeq=100000003");
-    expect(output()).not.toContain("itemSeq=100000000");
-    expect(reply.at(-1)).toMatchObject({ type: "text", text: expect.stringContaining("약사에게 보여줄 질문"), quickReply: expect.anything() });
   });
 
-  it("answers clinic then medicine photos in one chat, using the confirmed product code", async () => {
+  it("reads medicine names after a clinic photo and reserves the official card for a text lookup", async () => {
     const { agent, match, info, output } = setup();
     await agent.handleEvent(image("clinic"));
     await agent.handleEvent(image("medicine"));
     expect(output()).toContain("접수처에 보여줄 질문");
-    expect(output()).toContain("약사에게 보여줄 질문");
+    expect(output()).toContain("사진에서 읽은 약 이름");
+    expect(info).not.toHaveBeenCalled();
+    await agent.handleEvent(textEvent("medicine-info", "!약 타이레놀 정 500밀리그램"));
     expect(match).toHaveBeenCalledWith(["타이레놀 정 500밀리그램"]);
     expect(info).toHaveBeenCalledWith(item.item_seq);
     expect(output()).toContain("공식 원문");
-    expect(output()).not.toContain("홍길동");
+    expect(output()).toContain("약사에게 보여줄 질문");
   });
 
-  it("asks for branch and strength details and ignores group photos and duplicate webhook events", async () => {
+  it("shows names without a strength and ignores group photos and duplicate webhook events", async () => {
     const { agent, readImage, info, output } = setup();
     await agent.handleEvent(image("clinic", true));
     await agent.handleEvent(image("unclear"));
@@ -135,7 +138,8 @@ describe("찍으면 안심 LINE flow", () => {
     expect(readImage.mock.calls.map(([id]) => id)).toEqual(["unclear", "ambiguous"]);
     expect(output()).not.toContain("심평원 자료에서 확인");
     expect(output()).toContain("지점을 확인하지 못했어요");
-    expect(output()).toContain("제품을 특정하지 못했어요");
+    expect(output()).toContain("・타이레놀정");
+    expect(output()).not.toContain("제품을 특정하지 못했어요");
     expect(info).not.toHaveBeenCalled();
   });
   it("answers bilingual text commands with a bang and accepts earlier command forms", async () => {
@@ -196,7 +200,7 @@ describe("찍으면 안심 LINE flow", () => {
   it("keeps a decimal strength distinct from the larger strength", async () => {
     const { agent, match, info, output } = setup();
     match.mockResolvedValueOnce([{ input: "예시약정2.5mg", status: "found", matched_by: "product_name", name: "예시약정25밀리그램", item_seq: "202106092" }]);
-    await agent.handleEvent(image("decimal"));
+    await agent.handleEvent(textEvent("decimal", "!약 예시약정2.5mg"));
     expect(info).not.toHaveBeenCalled();
     expect(output()).toContain("제품을 특정하지 못했어요");
   });
@@ -226,8 +230,8 @@ describe("찍으면 안심 LINE flow", () => {
     vi.stubGlobal("fetch", fetchMock);
     const { agent, match, info, output } = setup(chikumyeonLookup("http://127.0.0.1:8101"));
     match.mockResolvedValue([]);
-    await agent.handleEvent(image("medicine"));
-    await agent.handleEvent(image("ambiguous"));
+    await agent.handleEvent(textEvent("medicine", "!약 타이레놀 정 500밀리그램"));
+    await agent.handleEvent(textEvent("ambiguous", "!약 타이레놀정"));
     expect(info).not.toHaveBeenCalled();
     expect(output()).toContain("제품을 특정하지 못했어요");
     expect(fetchMock.mock.calls.map(([url, options]) => [url.pathname, JSON.parse(options.body).front]))
@@ -290,10 +294,10 @@ describe("찍으면 안심 LINE flow", () => {
   it("correlates only operational data and records a LINE reply failure", async () => {
     const { agent, events, line } = setup();
     vi.spyOn(line, "reply").mockRejectedValueOnce(new Error("Secret upstream text"));
-    await expect(agent.handleEvent(image("medicine"))).rejects.toThrow();
+    await expect(agent.handleEvent(textEvent("medicine", "!약 타이레놀정500밀리그람"))).rejects.toThrow();
     expect(new Set(events.map(({ id }) => id)).size).toBe(1);
     expect(events.map(({ stage, outcome }) => [stage, outcome])).toEqual([
-      ["received", "ok"], ["deduplication", "ok"], ["clinic_lookup", "empty"],
+      ["received", "ok"], ["deduplication", "ok"],
       ["drug_match", "ok"], ["drug_info", "ok"], ["reply", "error"], ["total", "error"],
     ]);
     for (const event of events) expect(Object.keys(event).sort()).toEqual(["at", "id", "ms", "outcome", "stage"]);

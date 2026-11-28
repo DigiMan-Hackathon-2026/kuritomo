@@ -1,10 +1,14 @@
 import "server-only";
 
 import { readFile } from "node:fs/promises";
-import type { Clinic, DrugLookup, DrugMatch } from "./agent";
+import { MAX_DRUG_PHOTO_NAMES, type Clinic, type DrugLookup } from "./agent";
 
-// Kusuri can read up to ten products from one photo.
-const MAX_KUSURI_PHOTO_PRODUCTS = 10;
+function readPhotoNames(rows: unknown, field: "name" | "input"): string[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => row?.[field])
+    .filter((value): value is string => typeof value === "string" && value.trim().length > 0 && value.length <= 160)
+    .slice(0, MAX_DRUG_PHOTO_NAMES);
+}
 
 function source(value: unknown): boolean {
   if (!value || typeof value !== "object") return false;
@@ -55,10 +59,9 @@ export function kusuriLookup(value: string | undefined): DrugLookup | null {
   return {
     async photo(image) {
       const result = await post("/v1/drug/photo", { image: image.toString("base64") });
-      if (result.status !== "ok" || !Array.isArray(result.drugs)) return [];
-      return result.drugs
-        .filter((row: DrugMatch | null) => typeof row?.input === "string" && row.input.length <= 160)
-        .slice(0, MAX_KUSURI_PHOTO_PRODUCTS);
+      const readings = readPhotoNames(result.read, "name");
+      if (readings.length || result.status !== "ok") return readings;
+      return readPhotoNames(result.drugs, "input");
     },
     async match(names) {
       const result = await post("/v1/drug/prescription", { drugs: names });
