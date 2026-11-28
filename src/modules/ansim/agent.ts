@@ -42,7 +42,7 @@ export interface MatchingLookup {
   drug(name: string): Promise<DrugMatch | null>;
 }
 
-const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\n文字で調べるには「!クリニック 名前 住所」または「!薬 名前 規格」と送ってください。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.\n글로 조회하려면 ‘!클리닉 이름 주소’ 또는 ‘!약 이름 함량’을 보내 주세요.";
+const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\nクリニック名を添えて住所を聞いたり、箱に書かれた薬の名前と規格を添えて成分を聞いたりできます。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.\n클리닉 이름과 함께 주소를 묻거나, 포장에 적힌 약 이름과 함량으로 성분을 물어볼 수 있어요.";
 const photoActions = {
   clinic: { label: "広告の写真 · 광고 사진", text: "クリニック広告の写真を確認 · 클리닉 광고 사진 확인" },
   drug: { label: "薬の箱の写真 · 약 포장 사진", text: "薬の箱の写真を確認 · 약 포장 사진 확인" },
@@ -58,6 +58,12 @@ const drugRetry = "薬の名前と規格が見える写真を送るか、「!薬
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
 const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|整形外科|美容外科|clinic/i;
+const clinicNameInText = /(?:^|[\s、,「『(["'])([\p{L}\p{N}・-]{1,48}\s?(?:의원|병원|클리닉|피부과|성형외과|クリニック|医院|病院|皮膚科|整形外科|美容外科))(?=$|[\s,.?!。、！？」』)\]"']|[은는이가의はがのをに]|って)/u;
+const clinicQuestion = /주소|위치|어디|어딨|지점|정보|통역|환불|가격|비용|住所|場所|どこ|支店|情報|通訳|返金|料金/u;
+const roadAddress = /[가-힣\d]+(?:대로|번길|로|길)\s*\d/u;
+const drugQuestion = /성분|함량|효능|주의사항|부작용|복용|成分|含量|規格|効能|注意事項|副作用|服用/u;
+
+type TextLookup = { kind: "clinic"; input: string; clinicName?: string } | { kind: "drug"; input: string };
 
 function key(text: string) {
   return text.normalize("NFKC").toLowerCase().replace(/[\s·:;.,-]/g, "");
@@ -72,6 +78,25 @@ function drugKey(name: string) {
 
 function drugNames(text: string) {
   return [...new Set(text.normalize("NFKC").match(drugForm) ?? [])].slice(0, 3);
+}
+
+function textLookup(text: string): TextLookup | null {
+  const command = /^[!！]?(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
+  if (command) {
+    const [, prefix, input] = command;
+    return { kind: prefix === "クリニック" || prefix === "클리닉" ? "clinic" : "drug", input };
+  }
+  if (/^[!！]/u.test(text)) return null;
+  const input = text.normalize("NFKC");
+  const clinicName = clinicNameInText.exec(input)?.[1];
+  if (clinicName && (clinicQuestion.test(input) || roadAddress.test(input) || input === clinicName)) {
+    return { kind: "clinic", input, clinicName };
+  }
+  const names = drugNames(input);
+  if (names.length && (drugQuestion.test(input) || names.some((name) => /\d/u.test(name)))) {
+    return { kind: "drug", input: names.join(" ") };
+  }
+  return null;
 }
 
 function confirmedDrugCode(name: string, match: DrugMatch | null | undefined) {
@@ -184,7 +209,7 @@ export class AnsimAgent {
         return;
       }
       const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
-      const query = /^[!！]?(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
+      const query = textLookup(text);
       const photoId = event.type === "message" && event.message.type === "image" ? event.message.id : null;
       const user = event.source.userId;
       const choice = text === photoActions.clinic.text && this.options.clinicPhoto ? "clinic"
@@ -214,7 +239,7 @@ export class AnsimAgent {
     }
   }
 
-  private async answer(photoId: string | null, query: RegExpExecArray | null, trace: Trace, kind: PhotoKind | null): Promise<Answer> {
+  private async answer(photoId: string | null, query: TextLookup | null, trace: Trace, kind: PhotoKind | null): Promise<Answer> {
     const { loadImage, clinicPhoto, drugPhoto, drugs } = this.options;
     const image = kind && photoId && loadImage ? await loadImage(photoId, trace) : undefined;
     if (image && kind === "clinic" && clinicPhoto) {
@@ -230,9 +255,9 @@ export class AnsimAgent {
         (rows) => rows.length ? "ok" : "empty").catch(() => []);
       if (matches.length) return this.drugAnswer(matches.map(({ input }) => input), matches, drugs, trace);
     }
-    const input = photoId && image !== null ? await this.options.readImage(photoId, trace, image) : query?.[2];
+    const input = photoId && image !== null ? await this.options.readImage(photoId, trace, image) : query?.input;
     if (!input) return { messages: [message(retry, true)], outcome: "retry" };
-    const isClinicQuery = query?.[1] === "クリニック" || query?.[1] === "클리닉";
+    const isClinicQuery = query?.kind === "clinic";
     const names = drugNames(input);
     const looksLikeClinic = clinicText.test(input) && !names.length;
     if (photoId || isClinicQuery) {
@@ -241,11 +266,12 @@ export class AnsimAgent {
         if (local.addressed.length === 1 || !(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
         const lookup = this.options.clinicLookup;
         const matching = this.options.matching;
+        const lookupInput = isClinicQuery ? query.clinicName ?? input : input;
         const result = lookup
-          ? await trace.step("kurinikku", () => lookup(input), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          ? await trace.step("kurinikku", () => lookup(lookupInput), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
           : null;
         const model = result ?? (matching
-          ? await trace.step("clinic_model", () => matching.clinic(input), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          ? await trace.step("clinic_model", () => matching.clinic(lookupInput), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
           : null);
         if (!model?.candidates.length) return local;
         return {

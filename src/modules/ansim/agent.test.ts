@@ -119,6 +119,29 @@ describe("찍으면 안심 LINE flow", () => {
     expect(readImage).not.toHaveBeenCalled();
   });
 
+  it("looks up a named clinic from Korean and Japanese questions without sending the surrounding text", async () => {
+    const lookup = vi.fn(async () => ({ candidates: [clinic], confirmed: clinic }));
+    const { agent, output } = setup(null, lookup);
+    await agent.handleEvent(textEvent("natural-clinic-ko", "혹시 예시클리닉 주소 알려줘"));
+    await agent.handleEvent(textEvent("natural-clinic-ja", "すみません、例クリニックの住所はどこですか？"));
+    expect(lookup.mock.calls).toEqual([["예시클리닉"], ["例クリニック"]]);
+    expect(output().match(/지점을 확인하지 못했어요/g)).toHaveLength(2);
+    expect(output()).not.toContain("심평원 자료에서 확인");
+    await agent.handleEvent(textEvent("natural-clinic-address", "예시클리닉 서울 예시로 1"));
+    expect(output()).toContain("심평원 자료에서 확인");
+  });
+
+  it("looks up the product in a natural-language question and leaves unrelated text in help", async () => {
+    const { agent, match, info, output } = setup();
+    await agent.handleEvent(textEvent("natural-drug-ko", "타이레놀정 500mg 성분이 뭐야?"));
+    await agent.handleEvent(textEvent("natural-drug-ja", "타이레놀정500밀리그람の成分は何ですか？"));
+    await agent.handleEvent(textEvent("natural-unrelated", "내일 서울 일정 알려줘"));
+    expect(match.mock.calls).toEqual([[["타이레놀정 500mg"]], [["타이레놀정500밀리그람"]]]);
+    expect(info).toHaveBeenCalledTimes(2);
+    expect(output()).toContain("의약품 공식 정보");
+    expect(output()).toContain("클리닉 광고나 약 포장 사진을 보내 주세요");
+  });
+
   it("requires the full clinic building number", async () => {
     const { agent, output } = setup();
     await agent.handleEvent(image("wrong-address"));
