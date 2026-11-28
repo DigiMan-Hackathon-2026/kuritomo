@@ -49,6 +49,9 @@ const photoActions = {
 };
 type PhotoKind = keyof typeof photoActions;
 type Answer = { messages: LineMessage[]; outcome: Outcome };
+type TextMessage = Extract<LineMessage, { type: "text" }>;
+// LINE allows five reply messages. Reserve one for the pharmacist question.
+const DRUG_RESULT_MESSAGES = 4;
 const photoNotice = {
   clinic: "広告の写真を1枚送ってください。画像は外部AIで読み取ります。個人情報が写っている部分は隠してください。\n광고 사진 한 장을 보내 주세요. 외부 AI가 사진을 읽어요. 개인정보가 보이는 부분은 가려 주세요.",
   drug: "名前と規格が見える薬の箱の写真を1枚送ってください。画像はGeminiで読み取ります。処方箋や個人情報が写った写真は送らないでください。\n약 이름과 함량이 보이는 포장 사진 한 장을 보내 주세요. Gemini가 사진을 읽어요. 처방전이나 개인정보가 보이는 사진은 보내지 마세요.",
@@ -106,7 +109,7 @@ function confirmedDrugCode(name: string, match: DrugMatch | null | undefined) {
     ? code : null;
 }
 
-function message(text: string, camera = false): LineMessage {
+function message(text: string, camera = false): TextMessage {
   return {
     type: "text",
     text,
@@ -146,7 +149,7 @@ function clinicMessages({ matches, addressed }: { matches: ClinicCandidate[]; ad
   ];
 }
 
-function drugMessage(info: DrugInfo): LineMessage {
+function drugMessage(info: DrugInfo, compact: boolean): TextMessage {
   const { product } = info;
   const url = `https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${product.item_seq}`;
   const ingredients = info.ingredients.map(({ code, ja, ko }) => {
@@ -161,12 +164,23 @@ function drugMessage(info: DrugInfo): LineMessage {
   const excerpt = (efficacy: string[], cautions: Caution[]) => [
     efficacy.join("\n"), ...cautions.map(({ title, items }) => `${title}\n${items.join("\n")}`),
   ].filter(Boolean).join("\n\n");
-  const ja = info.efficacy && info.cautions ? excerpt(info.efficacy, info.cautions) : "";
-  const ko = info.source ? excerpt(info.source.efficacy, info.source.cautions) : "";
+  const ja = !compact && info.efficacy && info.cautions ? excerpt(info.efficacy, info.cautions) : "";
+  const ko = !compact && info.source ? excerpt(info.source.efficacy, info.source.cautions) : "";
   const official = ko && ja.length + ko.length <= 2800
     ? `${ja ? `日本語訳\n${ja}\n\n` : "日本語訳を表示できませんでした。\n일본어 번역을 표시하지 못했어요.\n\n"}韓国語原文 · 한국어 원문\n${ko}`
     : "効能・注意事項は公式の添付文書でご確認ください。\n효능·주의사항은 공식 허가문서에서 확인해 주세요.";
   return message(`医薬品の公式情報 · 의약품 공식 정보\n${product.name}\n\n成分 · 성분\n${safeIngredients}${safeIngredients === ingredients ? basis : ""}${gaps}\n\n${official}\n\n出典 · 출처 (식약처)\n${url}`);
+}
+
+function groupDrugMessages(results: TextMessage[]): TextMessage[] {
+  if (results.length <= DRUG_RESULT_MESSAGES) return results;
+  const groupSize = Math.ceil(results.length / DRUG_RESULT_MESSAGES);
+  const grouped: TextMessage[] = [];
+  for (let start = 0; start < results.length; start += groupSize) {
+    const group = results.slice(start, start + groupSize);
+    grouped.push(message(group.map(({ text }) => text).join("\n\n────────\n\n"), group.some(({ quickReply }) => Boolean(quickReply))));
+  }
+  return grouped;
 }
 
 type Options = {
@@ -308,6 +322,7 @@ export class AnsimAgent {
   }
 
   private async drugAnswer(names: string[], matches: DrugMatch[], drugLookup: DrugLookup, trace: Trace): Promise<Answer> {
+    const compact = names.length > DRUG_RESULT_MESSAGES;
     const results = await Promise.all(names.map(async (name) => {
       const match = matches.find(({ input }) => input === name);
       // The lookup can resolve a base name by ingredient. Require the complete
@@ -317,14 +332,15 @@ export class AnsimAgent {
         const info = await trace.step("drug_info", async () => {
           const result = await drugLookup.info(code);
           return result?.product.item_seq === code ? result : null;
-        }, (result) => result ? "ok" : "empty");
-        if (info) return { output: drugMessage(info), matched: true };
+        }, (result) => result ? "ok" : "empty").catch(() => null);
+        if (info) return { output: drugMessage(info, compact), matched: true, unavailable: false };
+        return { output: message(`${name}\n\n${unavailable}`, true), matched: false, unavailable: true };
       }
-      const candidates = match?.candidate_items?.slice(0, 3).map(({ name }) => name) ?? [];
-      return { output: message(`製品を特定できませんでした · 제품을 특정하지 못했어요\n${candidates.length ? candidates.join("\n") + "\n\n" : ""}${drugRetry}`, true), matched: false };
+      const candidates = match?.candidate_items?.filter((item) => typeof item?.name === "string" && item.name.length <= 160).slice(0, 3).map(({ name }) => name) ?? [];
+      return { output: message(`製品を特定できませんでした · 제품을 특정하지 못했어요\n${name}\n\n${candidates.length ? candidates.join("\n") + "\n\n" : ""}${drugRetry}`, true), matched: false, unavailable: false };
     }));
     const confirmed = results.filter(({ matched }) => matched).length;
-    const messages = [...results.map(({ output }) => output), message("薬剤師に見せる質問 · 약사에게 보여줄 질문\n\n제가 받은 약의 정확한 제품명과 성분을 확인해 주실 수 있나요? 제가 이미 복용 중인 약과 함께 사용해도 되는지도 확인 부탁드립니다.\n\n受け取った薬の製品名と成分、すでに使っている薬と一緒に使えるかを薬剤師に確認してください。")];
-    return { messages, outcome: confirmed === results.length ? "ok" : confirmed ? "partial" : "retry" };
+    const messages = [...groupDrugMessages(results.map(({ output }) => output)), message("薬剤師に見せる質問 · 약사에게 보여줄 질문\n\n제가 받은 약의 정확한 제품명과 성분을 확인해 주실 수 있나요? 제가 이미 복용 중인 약과 함께 사용해도 되는지도 확인 부탁드립니다.\n\n受け取った薬の製品名と成分、すでに使っている薬と一緒に使えるかを薬剤師に確認してください。", confirmed < results.length)];
+    return { messages, outcome: confirmed === results.length ? "ok" : confirmed ? "partial" : results.some((result) => result.unavailable) ? "unavailable" : "retry" };
   }
 }

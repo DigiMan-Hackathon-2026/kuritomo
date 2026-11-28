@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecordingLineGateway } from "../line-agent/line/client";
 import type { LineEvent } from "../line-agent/line/types";
 import { MemoryAgentStore } from "../line-agent/store";
+import { kusuriLookup } from "./adapters.server";
 import { AnsimAgent, type DrugLookup, type MatchingLookup } from "./agent";
 import { chikumyeonLookup, kurinikkuLookup } from "./matching.server";
 import type { Event } from "./telemetry";
@@ -82,6 +83,37 @@ describe("찍으면 안심 LINE flow", () => {
     expect(match).toHaveBeenCalledTimes(1);
     expect(output()).toContain("의약품 공식 정보");
   });
+
+  it.each([4, 10])("shows all %i products from one Kusuri photo within LINE's reply limit", async (count) => {
+    const products = Array.from({ length: count }, (_, index) => ({
+      input: `테스트약${index}정`, name: `테스트약${index}정`, item_seq: String(100000000 + index),
+      status: index < 2 ? "ambiguous" : "found", matched_by: "product_name",
+    }));
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ status: "ok", drugs: products })));
+    const { agent, info, line, output, readImage } = setup(null, null, {
+      loadImage: async () => Buffer.from("image"),
+      drugPhoto: kusuriLookup("http://127.0.0.1:8100")?.photo,
+    });
+    info.mockImplementation(async (code) => ({
+      status: "ok",
+      product: products.find(({ item_seq }) => item_seq === code)!,
+      ingredients: [{ ko: "시험 성분", ja: "試験用の成分" }],
+      source: { efficacy: ["공식 원문".repeat(400)], cautions: [] },
+    }));
+    await agent.handleEvent(textEvent("photo-mode", "薬の箱の写真を確認 · 약 포장 사진 확인"));
+    const before = line.sent.length;
+    await agent.handleEvent(image("many-products"));
+    const reply = line.sent.slice(before).map(({ message }) => message);
+    expect(reply).toHaveLength(5);
+    expect(reply.every((item) => item.type === "text" && item.text.length <= 5000)).toBe(true);
+    expect(info).toHaveBeenCalledTimes(count - 2);
+    expect(readImage).not.toHaveBeenCalled();
+    for (const product of products) expect(output()).toContain(product.name);
+    expect(output()).toContain("itemSeq=100000003");
+    expect(output()).not.toContain("itemSeq=100000000");
+    expect(reply.at(-1)).toMatchObject({ type: "text", text: expect.stringContaining("약사에게 보여줄 질문"), quickReply: expect.anything() });
+  });
+
   it("answers clinic then medicine photos in one chat, using the confirmed product code", async () => {
     const { agent, match, info, output } = setup();
     await agent.handleEvent(image("clinic"));
