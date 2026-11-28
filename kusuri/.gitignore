@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.env
+.env.*
+!.env.example
+node_modules/
+*.log
+.DS_Store
+data/raw/mfds_permit.jsonl
+data/models/
+data/qdrant/
+data/permit/
+data/info/

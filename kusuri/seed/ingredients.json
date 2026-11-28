@@ -1,0 +1,3013 @@
+{
+ "_note": "성분 사전: 일본명(JAN) · 영문 INN · 한국명(식약처 표기) · 약효 계열. 원본은 scripts/ingredients_table.tsv. 일본: 후생노동성 공표 리스트(R8.11) 성분 104종 전체 + 데모 약 전체 성분. 한국: 식약처 일반의약품(2026-11-27 수집)에서 많이 나오는 생약 외 성분. ko_aliases = 식약처 옛 표기·이표기. verified=false: 일본어 이름은 일부만 JAN DB와 대조. crude=생약(한방) → 비교 대상 아님. carry=반입 주의 후보(근거 확인 전).",
+ "_verified": false,
+ "chlorpheniramine": {
+  "ja": "クロルフェニラミン",
+  "en": "Chlorpheniramine",
+  "ko": "클로르페니라민",
+  "cls": "antihistamine",
+  "en_aliases": [
+   "chlorphenamine",
+   "dexchlorpheniramine"
+  ],
+  "ja_aliases": [
+   "d-クロルフェニラミン"
+  ],
+  "ko_aliases": [
+   "클로로페니라민",
+   "말레인산클로로페니라민",
+   "덱스클로르페니라민"
+  ]
+ },
+ "ephedra_herb": {
+  "ja": "マオウ",
+  "en": "Ephedra Herb",
+  "ko": "마황",
+  "cls": "crude",
+  "en_aliases": [
+   "ephedrae herba"
+  ],
+  "ja_aliases": [
+   "麻黄"
+  ],
+  "crude": true
+ },
+ "acetaminophen": {
+  "ja": "アセトアミノフェン",
+  "en": "Acetaminophen",
+  "ko": "아세트아미노펜",
+  "cls": "analgesic",
+  "en_aliases": [
+   "paracetamol"
+  ]
+ },
+ "methylephedrine": {
+  "ja": "メチルエフェドリン",
+  "en": "Methylephedrine",
+  "ko": "메틸에페드린",
+  "cls": "sympathomimetic",
+  "ko_aliases": [
+   "메칠에페드린",
+   "염산메칠에페드린",
+   "디엘염산메칠에페드린"
+  ]
+ },
+ "dihydrocodeine": {
+  "ja": "ジヒドロコデイン",
+  "en": "Dihydrocodeine",
+  "ko": "디히드로코데인",
+  "cls": "antitussive_opioid",
+  "carry": true
+ },
+ "ibuprofen": {
+  "ja": "イブプロフェン",
+  "en": "Ibuprofen",
+  "ko": "이부프로펜",
+  "cls": "nsaid"
+ },
+ "diphenhydramine": {
+  "ja": "ジフェンヒドラミン",
+  "en": "Diphenhydramine",
+  "ko": "디펜히드라민",
+  "cls": "antihistamine"
+ },
+ "ethenzamide": {
+  "ja": "エテンザミド",
+  "en": "Ethenzamide",
+  "ko": "에텐자미드",
+  "cls": "nsaid"
+ },
+ "glycol_salicylate": {
+  "ja": "サリチル酸グリコール",
+  "en": "Glycol Salicylate",
+  "ko": "살리실산글리콜",
+  "cls": "topical_counterirritant"
+ },
+ "prednisolone_va": {
+  "ja": "プレドニゾロン吉草酸エステル",
+  "en": "Prednisolone Valerate Acetate",
+  "ko": "프레드니솔론발레레이트아세테이트",
+  "cls": "corticosteroid",
+  "en_aliases": [
+   "prednisolone valeroacetate"
+  ],
+  "ja_aliases": [
+   "プレドニゾロン吉草酸エステル酢酸エステル"
+  ],
+  "ko_aliases": [
+   "프레드니솔론발레로아세테이트"
+  ]
+ },
+ "indometacin": {
+  "ja": "インドメタシン",
+  "en": "Indometacin",
+  "ko": "인도메타신",
+  "cls": "nsaid",
+  "en_aliases": [
+   "indomethacin"
+  ]
+ },
+ "dextromethorphan": {
+  "ja": "デキストロメトルファン",
+  "en": "Dextromethorphan",
+  "ko": "덱스트로메토르판",
+  "cls": "antitussive"
+ },
+ "methyl_salicylate": {
+  "ja": "サリチル酸メチル",
+  "en": "Methyl Salicylate",
+  "ko": "살리실산메틸",
+  "cls": "topical_counterirritant"
+ },
+ "felbinac": {
+  "ja": "フェルビナク",
+  "en": "Felbinac",
+  "ko": "펠비낙",
+  "cls": "nsaid"
+ },
+ "loxoprofen": {
+  "ja": "ロキソプロフェン",
+  "en": "Loxoprofen",
+  "ko": "록소프로펜",
+  "cls": "nsaid"
+ },
+ "noscapine": {
+  "ja": "ノスカピン",
+  "en": "Noscapine",
+  "ko": "노스카핀",
+  "cls": "antitussive"
+ },
+ "tetryzoline": {
+  "ja": "テトラヒドロゾリン",
+  "en": "Tetryzoline",
+  "ko": "테트라히드로졸린",
+  "cls": "sympathomimetic",
+  "en_aliases": [
+   "tetrahydrozoline"
+  ]
+ },
+ "bromhexine": {
+  "ja": "ブロムヘキシン",
+  "en": "Bromhexine",
+  "ko": "브롬헥신",
+  "cls": "expectorant"
+ },
+ "diclofenac": {
+  "ja": "ジクロフェナク",
+  "en": "Diclofenac",
+  "ko": "디클로페낙",
+  "cls": "nsaid"
+ },
+ "pheretima": {
+  "ja": "ジリュウ",
+  "en": "Pheretima",
+  "ko": "지룡",
+  "cls": "crude",
+  "ja_aliases": [
+   "地竜"
+  ],
+  "crude": true
+ },
+ "naphazoline": {
+  "ja": "ナファゾリン",
+  "en": "Naphazoline",
+  "ko": "나파졸린",
+  "cls": "sympathomimetic"
+ },
+ "terbinafine": {
+  "ja": "テルビナフィン",
+  "en": "Terbinafine",
+  "ko": "테르비나핀",
+  "cls": "antifungal"
+ },
+ "carbocisteine": {
+  "ja": "カルボシステイン",
+  "en": "Carbocisteine",
+  "ko": "카르보시스테인",
+  "cls": "expectorant",
+  "en_aliases": [
+   "carbocysteine"
+  ]
+ },
+ "fexofenadine": {
+  "ja": "フェキソフェナジン",
+  "en": "Fexofenadine",
+  "ko": "펙소페나딘",
+  "cls": "antihistamine"
+ },
+ "butenafine": {
+  "ja": "ブテナフィン",
+  "en": "Butenafine",
+  "ko": "부테나핀",
+  "cls": "antifungal"
+ },
+ "aspirin": {
+  "ja": "アスピリン",
+  "en": "Aspirin",
+  "ko": "아스피린",
+  "cls": "nsaid",
+  "en_aliases": [
+   "acetylsalicylic acid"
+  ],
+  "ja_aliases": [
+   "アセチルサリチル酸"
+  ]
+ },
+ "tipepidine": {
+  "ja": "チペピジン",
+  "en": "Tipepidine",
+  "ko": "티페피딘",
+  "cls": "antitussive"
+ },
+ "cromoglicic_acid": {
+  "ja": "クロモグリク酸",
+  "en": "Cromoglicic Acid",
+  "ko": "크로모글리크산",
+  "cls": "antiallergic",
+  "en_aliases": [
+   "cromoglycate",
+   "cromolyn",
+   "cromoglicate",
+   "cromolyn"
+  ],
+  "ko_aliases": [
+   "크로몰린"
+  ]
+ },
+ "nandina_fruit": {
+  "ja": "ナンテンジツ",
+  "en": "Nandina Fruit",
+  "ko": "남천실",
+  "cls": "crude",
+  "ja_aliases": [
+   "南天実"
+  ],
+  "crude": true
+ },
+ "ambroxol": {
+  "ja": "アンブロキソール",
+  "en": "Ambroxol",
+  "ko": "암브록솔",
+  "cls": "expectorant"
+ },
+ "ufenamate": {
+  "ja": "ウフェナマート",
+  "en": "Ufenamate",
+  "ko": "우페나메이트",
+  "cls": "nsaid"
+ },
+ "ephedrine": {
+  "ja": "エフェドリン",
+  "en": "Ephedrine",
+  "ko": "에페드린",
+  "cls": "sympathomimetic"
+ },
+ "betamethasone_v": {
+  "ja": "ベタメタゾン吉草酸エステル",
+  "en": "Betamethasone Valerate",
+  "ko": "베타메타손발레레이트",
+  "cls": "corticosteroid"
+ },
+ "phenylephrine": {
+  "ja": "フェニレフリン",
+  "en": "Phenylephrine",
+  "ko": "페닐레프린",
+  "cls": "sympathomimetic"
+ },
+ "bifonazole": {
+  "ja": "ビホナゾール",
+  "en": "Bifonazole",
+  "ko": "비포나졸",
+  "cls": "antifungal"
+ },
+ "epinastine": {
+  "ja": "エピナスチン",
+  "en": "Epinastine",
+  "ko": "에피나스틴",
+  "cls": "antihistamine"
+ },
+ "nicotine": {
+  "ja": "ニコチン",
+  "en": "Nicotine",
+  "ko": "니코틴",
+  "cls": "smoking_cessation"
+ },
+ "triamcinolone_a": {
+  "ja": "トリアムシノロンアセトニド",
+  "en": "Triamcinolone Acetonide",
+  "ko": "트리암시놀론아세토니드",
+  "cls": "corticosteroid"
+ },
+ "miconazole": {
+  "ja": "ミコナゾール",
+  "en": "Miconazole",
+  "ko": "미코나졸",
+  "cls": "antifungal"
+ },
+ "loratadine": {
+  "ja": "ロラタジン",
+  "en": "Loratadine",
+  "ko": "로라타딘",
+  "cls": "antihistamine"
+ },
+ "ibuprofen_piconol": {
+  "ja": "イブプロフェンピコノール",
+  "en": "Ibuprofen Piconol",
+  "ko": "이부프로펜피코놀",
+  "cls": "nsaid"
+ },
+ "pranoprofen": {
+  "ja": "プラノプロフェン",
+  "en": "Pranoprofen",
+  "ko": "프라노프로펜",
+  "cls": "nsaid"
+ },
+ "loperamide": {
+  "ja": "ロペラミド",
+  "en": "Loperamide",
+  "ko": "로페라미드",
+  "cls": "antidiarrheal"
+ },
+ "mequitazine": {
+  "ja": "メキタジン",
+  "en": "Mequitazine",
+  "ko": "메퀴타진",
+  "cls": "antihistamine"
+ },
+ "famotidine": {
+  "ja": "ファモチジン",
+  "en": "Famotidine",
+  "ko": "파모티딘",
+  "cls": "h2_blocker"
+ },
+ "azelastine": {
+  "ja": "アゼラスチン",
+  "en": "Azelastine",
+  "ko": "아젤라스틴",
+  "cls": "antihistamine"
+ },
+ "teprenone": {
+  "ja": "テプレノン",
+  "en": "Teprenone",
+  "ko": "테프레논",
+  "cls": "gastroprotective"
+ },
+ "pirenzepine": {
+  "ja": "ピレンゼピン",
+  "en": "Pirenzepine",
+  "ko": "피렌제핀",
+  "cls": "anticholinergic"
+ },
+ "hydrocortisone_b": {
+  "ja": "ヒドロコルチゾン酪酸エステル",
+  "en": "Hydrocortisone Butyrate",
+  "ko": "히드로코르티손부티레이트",
+  "cls": "corticosteroid"
+ },
+ "salicylamide": {
+  "ja": "サリチルアミド",
+  "en": "Salicylamide",
+  "ko": "살리실아미드",
+  "cls": "analgesic"
+ },
+ "promethazine": {
+  "ja": "プロメタジン",
+  "en": "Promethazine",
+  "ko": "프로메타진",
+  "cls": "antihistamine"
+ },
+ "hepronicate": {
+  "ja": "ヘプロニカート",
+  "en": "Hepronicate",
+  "ko": "헤프로니케이트",
+  "cls": "vasodilator"
+ },
+ "soysterol": {
+  "ja": "ソイステロール",
+  "en": "Soysterol",
+  "ko": "대두스테롤",
+  "cls": "other",
+  "en_aliases": [
+   "soybean sterol"
+  ]
+ },
+ "hyaluronic_acid": {
+  "ja": "ヒアルロン酸",
+  "en": "Hyaluronic Acid",
+  "ko": "히알루론산",
+  "cls": "ophthalmic_lubricant",
+  "en_aliases": [
+   "sodium hyaluronate"
+  ],
+  "ja_aliases": [
+   "精製ヒアルロン酸"
+  ],
+  "ko_aliases": [
+   "히알우론산"
+  ]
+ },
+ "beclometasone_d": {
+  "ja": "ベクロメタゾンプロピオン酸エステル",
+  "en": "Beclometasone Dipropionate",
+  "ko": "베클로메타손디프로피오네이트",
+  "cls": "corticosteroid",
+  "en_aliases": [
+   "beclomethasone dipropionate",
+   "beclometasone"
+  ],
+  "ko_aliases": [
+   "베클로메타손"
+  ]
+ },
+ "lanoconazole": {
+  "ja": "ラノコナゾール",
+  "en": "Lanoconazole",
+  "ko": "라노코나졸",
+  "cls": "antifungal"
+ },
+ "codeine": {
+  "ja": "コデイン",
+  "en": "Codeine",
+  "ko": "코데인",
+  "cls": "antitussive_opioid",
+  "carry": true
+ },
+ "salicylic_acid": {
+  "ja": "サリチル酸",
+  "en": "Salicylic Acid",
+  "ko": "살리실산",
+  "cls": "keratolytic"
+ },
+ "aciclovir": {
+  "ja": "アシクロビル",
+  "en": "Aciclovir",
+  "ko": "아시클로버",
+  "cls": "antiviral",
+  "en_aliases": [
+   "acyclovir"
+  ]
+ },
+ "isoconazole": {
+  "ja": "イソコナゾール",
+  "en": "Isoconazole",
+  "ko": "이소코나졸",
+  "cls": "antifungal"
+ },
+ "cetirizine": {
+  "ja": "セチリジン",
+  "en": "Cetirizine",
+  "ko": "세티리진",
+  "cls": "antihistamine"
+ },
+ "carbinoxamine": {
+  "ja": "カルビノキサミン",
+  "en": "Carbinoxamine",
+  "ko": "카르비녹사민",
+  "cls": "antihistamine"
+ },
+ "ketotifen": {
+  "ja": "ケトチフェン",
+  "en": "Ketotifen",
+  "ko": "케토티펜",
+  "cls": "antihistamine"
+ },
+ "butylscopolamine": {
+  "ja": "ブチルスコポラミン",
+  "en": "Butylscopolamine",
+  "ko": "부틸스코폴라민",
+  "cls": "anticholinergic",
+  "en_aliases": [
+   "hyoscine butylbromide",
+   "scopolamine butylbromide"
+  ]
+ },
+ "oxethazaine": {
+  "ja": "オキセサゼイン",
+  "en": "Oxethazaine",
+  "ko": "옥세타자인",
+  "cls": "local_anesthetic",
+  "en_aliases": [
+   "oxetacaine"
+  ]
+ },
+ "diphenylpyraline": {
+  "ja": "ジフェニルピラリン",
+  "en": "Diphenylpyraline",
+  "ko": "디페닐피랄린",
+  "cls": "antihistamine"
+ },
+ "nizatidine": {
+  "ja": "ニザチジン",
+  "en": "Nizatidine",
+  "ko": "니자티딘",
+  "cls": "h2_blocker",
+  "ko_aliases": [
+   "나이자티딘"
+  ]
+ },
+ "sofalcone": {
+  "ja": "ソファルコン",
+  "en": "Sofalcone",
+  "ko": "소팔콘",
+  "cls": "gastroprotective"
+ },
+ "oxiconazole": {
+  "ja": "オキシコナゾール",
+  "en": "Oxiconazole",
+  "ko": "옥시코나졸",
+  "cls": "antifungal"
+ },
+ "picosulfate": {
+  "ja": "ピコスルファート",
+  "en": "Sodium Picosulfate",
+  "ko": "피코설페이트",
+  "cls": "laxative",
+  "en_aliases": [
+   "picosulfate"
+  ]
+ },
+ "methoxyphenamine": {
+  "ja": "メトキシフェナミン",
+  "en": "Methoxyphenamine",
+  "ko": "메톡시페나민",
+  "cls": "sympathomimetic"
+ },
+ "triprolidine": {
+  "ja": "トリプロリジン",
+  "en": "Triprolidine",
+  "ko": "트리프롤리딘",
+  "cls": "antihistamine",
+  "ko_aliases": [
+   "트리프로리딘"
+  ]
+ },
+ "pentoxyverine": {
+  "ja": "ペントキシベリン",
+  "en": "Pentoxyverine",
+  "ko": "펜톡시베린",
+  "cls": "antitussive",
+  "en_aliases": [
+   "carbetapentane",
+   "carbetapentane"
+  ],
+  "ko_aliases": [
+   "카르베타펜탄"
+  ]
+ },
+ "tretoquinol": {
+  "ja": "トリメトキノール",
+  "en": "Tretoquinol",
+  "ko": "트레토퀴놀",
+  "cls": "sympathomimetic",
+  "en_aliases": [
+   "trimetoquinol"
+  ],
+  "ko_aliases": [
+   "트리메토퀴놀"
+  ]
+ },
+ "gefarnate": {
+  "ja": "ゲファルナート",
+  "en": "Gefarnate",
+  "ko": "게파르네이트",
+  "cls": "gastroprotective"
+ },
+ "clotrimazole": {
+  "ja": "クロトリマゾール",
+  "en": "Clotrimazole",
+  "ko": "클로트리마졸",
+  "cls": "antifungal"
+ },
+ "ketoprofen": {
+  "ja": "ケトプロフェン",
+  "en": "Ketoprofen",
+  "ko": "케토프로펜",
+  "cls": "nsaid"
+ },
+ "trimebutine": {
+  "ja": "トリメブチン",
+  "en": "Trimebutine",
+  "ko": "트리메부틴",
+  "cls": "gi_motility"
+ },
+ "bepotastine": {
+  "ja": "ベポタスチン",
+  "en": "Bepotastine",
+  "ko": "베포타스틴",
+  "cls": "antihistamine"
+ },
+ "flavoxate": {
+  "ja": "フラボキサート",
+  "en": "Flavoxate",
+  "ko": "플라복세이트",
+  "cls": "urinary_antispasmodic"
+ },
+ "cloperastine": {
+  "ja": "クロペラスチン",
+  "en": "Cloperastine",
+  "ko": "클로페라스틴",
+  "cls": "antitussive"
+ },
+ "vidarabine": {
+  "ja": "ビダラビン",
+  "en": "Vidarabine",
+  "ko": "비다라빈",
+  "cls": "antiviral"
+ },
+ "tiquizium": {
+  "ja": "チキジウム",
+  "en": "Tiquizium",
+  "ko": "티퀴지움",
+  "cls": "anticholinergic"
+ },
+ "oxymetazoline": {
+  "ja": "オキシメタゾリン",
+  "en": "Oxymetazoline",
+  "ko": "옥시메타졸린",
+  "cls": "sympathomimetic"
+ },
+ "rabeprazole": {
+  "ja": "ラベプラゾール",
+  "en": "Rabeprazole",
+  "ko": "라베프라졸",
+  "cls": "ppi"
+ },
+ "fluticasone_p": {
+  "ja": "フルチカゾンプロピオン酸エステル",
+  "en": "Fluticasone Propionate",
+  "ko": "플루티카손프로피오네이트",
+  "cls": "corticosteroid"
+ },
+ "alminoprofen": {
+  "ja": "アルミノプロフェン",
+  "en": "Alminoprofen",
+  "ko": "알미노프로펜",
+  "cls": "nsaid"
+ },
+ "tranilast": {
+  "ja": "トラニラスト",
+  "en": "Tranilast",
+  "ko": "트라닐라스트",
+  "cls": "antiallergic"
+ },
+ "ramelteon": {
+  "ja": "ラメルテオン",
+  "en": "Ramelteon",
+  "ko": "라멜테온",
+  "cls": "hypnotic"
+ },
+ "lactylphenetidin": {
+  "ja": "ラクチルフェネチジン",
+  "en": "Lactylphenetidin",
+  "ko": "락틸페네티딘",
+  "cls": "analgesic"
+ },
+ "polyethylene_sulfonate": {
+  "ja": "ポリエチレンスルホン酸",
+  "en": "Polyethylene Sulfonate",
+  "ko": "폴리에틸렌설폰산",
+  "cls": "other"
+ },
+ "acitazanolast": {
+  "ja": "アシタザノラスト",
+  "en": "Acitazanolast",
+  "ko": "아시타자놀라스트",
+  "cls": "antiallergic",
+  "ko_aliases": [
+   "아시타자노라스트"
+  ]
+ },
+ "itopride": {
+  "ja": "イトプリド",
+  "en": "Itopride",
+  "ko": "이토프리드",
+  "cls": "gi_motility"
+ },
+ "ethyl_icosapentate": {
+  "ja": "イコサペント酸エチル",
+  "en": "Ethyl Icosapentate",
+  "ko": "이코사펜트산에틸",
+  "cls": "lipid",
+  "en_aliases": [
+   "icosapent ethyl",
+   "eicosapentaenoic acid ethyl ester"
+  ]
+ },
+ "omeprazole": {
+  "ja": "オメプラゾール",
+  "en": "Omeprazole",
+  "ko": "오메프라졸",
+  "cls": "ppi"
+ },
+ "polycarbophil": {
+  "ja": "ポリカルボフィルカルシウム",
+  "en": "Polycarbophil Calcium",
+  "ko": "폴리카르보필칼슘",
+  "cls": "gi_motility"
+ },
+ "iodine": {
+  "ja": "ヨウ素",
+  "en": "Iodine",
+  "ko": "요오드",
+  "cls": "antiseptic",
+  "en_aliases": [
+   "povidone-iodine",
+   "povidone iodine"
+  ],
+  "ko_aliases": [
+   "포비돈요오드"
+  ]
+ },
+ "polyvinyl_alcohol": {
+  "ja": "ポリビニルアルコール",
+  "en": "Polyvinyl Alcohol",
+  "ko": "폴리비닐알코올",
+  "cls": "ophthalmic_lubricant"
+ },
+ "lansoprazole": {
+  "ja": "ランソプラゾール",
+  "en": "Lansoprazole",
+  "ko": "란소프라졸",
+  "cls": "ppi"
+ },
+ "mometasone_f": {
+  "ja": "モメタゾンフランカルボン酸エステル",
+  "en": "Mometasone Furoate",
+  "ko": "모메타손푸로에이트",
+  "cls": "corticosteroid",
+  "ko_aliases": [
+   "모메타손프로에이트"
+  ]
+ },
+ "pemirolast": {
+  "ja": "ペミロラスト",
+  "en": "Pemirolast",
+  "ko": "페미롤라스트",
+  "cls": "antiallergic",
+  "ko_aliases": [
+   "페미로라스트"
+  ]
+ },
+ "propiverine": {
+  "ja": "プロピベリン",
+  "en": "Propiverine",
+  "ko": "프로피베린",
+  "cls": "urinary_antispasmodic"
+ },
+ "piroxicam": {
+  "ja": "ピロキシカム",
+  "en": "Piroxicam",
+  "ko": "피록시캄",
+  "cls": "nsaid"
+ },
+ "flunisolide": {
+  "ja": "フルニソリド",
+  "en": "Flunisolide",
+  "ko": "플루니솔리드",
+  "cls": "corticosteroid"
+ },
+ "guaifenesin": {
+  "ja": "グアイフェネシン",
+  "en": "Guaifenesin",
+  "ko": "구아이페네신",
+  "cls": "expectorant"
+ },
+ "caffeine": {
+  "ja": "カフェイン",
+  "en": "Caffeine",
+  "ko": "카페인",
+  "cls": "stimulant"
+ },
+ "riboflavin": {
+  "ja": "リボフラビン",
+  "en": "Riboflavin",
+  "ko": "리보플라빈",
+  "cls": "vitamin"
+ },
+ "menthol": {
+  "ja": "メントール",
+  "en": "Menthol",
+  "ko": "멘톨",
+  "cls": "topical_counterirritant",
+  "ko_aliases": [
+   "엘멘톨",
+   "엘 멘톨",
+   "디엘멘톨",
+   "엘-멘톨",
+   "l-멘톨",
+   "ㅣ-멘톨"
+  ]
+ },
+ "camphor": {
+  "ja": "カンフル",
+  "en": "Camphor",
+  "ko": "캄파",
+  "cls": "topical_counterirritant",
+  "en_aliases": [
+   "camphora"
+  ],
+  "ja_aliases": [
+   "ショウノウ"
+  ]
+ },
+ "nonivamide": {
+  "ja": "ノニル酸ワニリルアミド",
+  "en": "Nonivamide",
+  "ko": "노니바미드",
+  "cls": "topical_counterirritant",
+  "en_aliases": [
+   "nonylic acid vanillylamide",
+   "vanillyl nonylamide"
+  ],
+  "ko_aliases": [
+   "노닐산바닐릴아미드",
+   "노닐산바닐아미드"
+  ]
+ },
+ "thymol": {
+  "ja": "チモール",
+  "en": "Thymol",
+  "ko": "티몰",
+  "cls": "topical_counterirritant"
+ },
+ "rebamipide": {
+  "ja": "レバミピド",
+  "en": "Rebamipide",
+  "ko": "레바미피드",
+  "cls": "gastroprotective"
+ },
+ "fusidic_acid": {
+  "ja": "フシジン酸",
+  "en": "Fusidic Acid",
+  "ko": "퓨시드산",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "fusidate"
+  ],
+  "ko_aliases": [
+   "푸시딘산"
+  ]
+ },
+ "magnesium_oxide": {
+  "ja": "酸化マグネシウム",
+  "en": "Magnesium Oxide",
+  "ko": "산화마그네슘",
+  "cls": "antacid"
+ },
+ "apronalide": {
+  "ja": "アリルイソプロピルアセチル尿素",
+  "en": "Apronalide",
+  "ko": "알릴이소프로필아세틸요소",
+  "cls": "sedative",
+  "en_aliases": [
+   "allylisopropylacetylurea"
+  ],
+  "ko_aliases": [
+   "알릴이소프로필아세틸우레아"
+  ]
+ },
+ "hydrotalcite": {
+  "ja": "合成ヒドロタルサイト",
+  "en": "Hydrotalcite",
+  "ko": "히드로탈시트",
+  "cls": "antacid",
+  "en_aliases": [
+   "synthetic hydrotalcite"
+  ],
+  "ja_aliases": [
+   "ヒドロタルサイト"
+  ]
+ },
+ "mmsc": {
+  "ja": "メチルメチオニンスルホニウムクロリド",
+  "en": "Methylmethionine Sulfonium Chloride",
+  "ko": "메틸메티오닌설포늄클로라이드",
+  "cls": "gastroprotective",
+  "en_aliases": [
+   "vitamin u",
+   "methylmethioninesulfonium chloride"
+  ],
+  "ko_aliases": [
+   "메틸메티오닌설포늄염화물",
+   "염화메틸메티오닌설포늄"
+  ]
+ },
+ "sodium_bicarbonate": {
+  "ja": "炭酸水素ナトリウム",
+  "en": "Sodium Bicarbonate",
+  "ko": "탄산수소나트륨",
+  "cls": "antacid",
+  "en_aliases": [
+   "sodium hydrogen carbonate"
+  ]
+ },
+ "magnesium_carbonate": {
+  "ja": "炭酸マグネシウム",
+  "en": "Magnesium Carbonate",
+  "ko": "탄산마그네슘",
+  "cls": "antacid"
+ },
+ "calcium_carbonate": {
+  "ja": "沈降炭酸カルシウム",
+  "en": "Precipitated Calcium Carbonate",
+  "ko": "침강탄산칼슘",
+  "cls": "antacid",
+  "en_aliases": [
+   "calcium carbonate"
+  ],
+  "ja_aliases": [
+   "炭酸カルシウム"
+  ],
+  "ko_aliases": [
+   "탄산칼슘"
+  ]
+ },
+ "scopolia_extract": {
+  "ja": "ロートエキス",
+  "en": "Scopolia Extract",
+  "ko": "로트엑스",
+  "cls": "anticholinergic",
+  "en_aliases": [
+   "scopolia rhizome extract"
+  ],
+  "ja_aliases": [
+   "ロートエキス3倍散"
+  ],
+  "ko_aliases": [
+   "스코폴리아엑스",
+   "스코폴리아엑스3배산",
+   "로토엑스"
+  ]
+ },
+ "perilla_herb": {
+  "ja": "ソヨウ",
+  "en": "Perilla Herb",
+  "ko": "소엽",
+  "cls": "crude",
+  "en_aliases": [
+   "perillae herba",
+   "perilla leaf",
+   "perilla leaf dried extract",
+   "perillae folium"
+  ],
+  "ja_aliases": [
+   "ソヨウ乾燥エキス",
+   "蘇葉"
+  ],
+  "ko_aliases": [
+   "자소엽",
+   "자소엽건조엑스",
+   "소엽건조엑스"
+  ],
+  "crude": true
+ },
+ "swertia_herb": {
+  "ja": "センブリ",
+  "en": "Swertia Herb",
+  "ko": "당약",
+  "cls": "crude",
+  "en_aliases": [
+   "swertiae herba",
+   "swertia herb powder",
+   "swertiae herba pulverata"
+  ],
+  "ja_aliases": [
+   "センブリ末"
+  ],
+  "ko_aliases": [
+   "당약가루",
+   "당약말"
+  ],
+  "crude": true
+ },
+ "biodiastase": {
+  "ja": "ビオヂアスターゼ",
+  "en": "Biodiastase",
+  "ko": "비오디아스타제",
+  "cls": "digestive_enzyme",
+  "ja_aliases": [
+   "ビオジアスターゼ",
+   "ビオヂアスターゼ2000"
+  ]
+ },
+ "lipase": {
+  "ja": "リパーゼ",
+  "en": "Lipase",
+  "ko": "리파아제",
+  "cls": "digestive_enzyme",
+  "en_aliases": [
+   "lipase ap12"
+  ],
+  "ja_aliases": [
+   "リパーゼAP12"
+  ],
+  "ko_aliases": [
+   "리파제"
+  ]
+ },
+ "peppermint_oil": {
+  "ja": "ハッカ油",
+  "en": "Peppermint Oil",
+  "ko": "박하유",
+  "cls": "topical_counterirritant",
+  "en_aliases": [
+   "mentha oil",
+   "mentha herb oil"
+  ],
+  "ko_aliases": [
+   "페퍼민트유"
+  ]
+ },
+ "pyridoxine": {
+  "ja": "ピリドキシン",
+  "en": "Pyridoxine",
+  "ko": "피리독신",
+  "cls": "vitamin",
+  "en_aliases": [
+   "vitamin b6"
+  ],
+  "ja_aliases": [
+   "ピリドキシン塩酸塩"
+  ],
+  "ko_aliases": [
+   "피리독신염산염"
+  ]
+ },
+ "pyridoxal_phosphate": {
+  "ja": "ピリドキサールリン酸エステル",
+  "en": "Pyridoxal Phosphate",
+  "ko": "피리독살포스페이트",
+  "cls": "vitamin",
+  "en_aliases": [
+   "pyridoxal 5-phosphate"
+  ],
+  "ja_aliases": [
+   "リン酸ピリドキサール"
+  ],
+  "ko_aliases": [
+   "피리독살인산"
+  ]
+ },
+ "nicotinamide": {
+  "ja": "ニコチン酸アミド",
+  "en": "Nicotinamide",
+  "ko": "니코틴산아미드",
+  "cls": "vitamin",
+  "en_aliases": [
+   "niacinamide"
+  ],
+  "ko_aliases": [
+   "니코틴아마이드",
+   "니코틴아미드",
+   "니코틴산아마이드"
+  ]
+ },
+ "nicotinic_acid": {
+  "ja": "ニコチン酸",
+  "en": "Nicotinic Acid",
+  "ko": "니코틴산",
+  "cls": "vitamin",
+  "en_aliases": [
+   "niacin"
+  ],
+  "ko_aliases": [
+   "나이아신"
+  ]
+ },
+ "tocopherol_nicotinate": {
+  "ja": "ニコチン酸トコフェロール",
+  "en": "Tocopherol Nicotinate",
+  "ko": "토코페롤니코티네이트",
+  "cls": "vasodilator",
+  "en_aliases": [
+   "tocopheryl nicotinate"
+  ]
+ },
+ "tocopherol": {
+  "ja": "トコフェロール",
+  "en": "Tocopherol",
+  "ko": "토코페롤",
+  "cls": "vitamin",
+  "en_aliases": [
+   "tocopherol acetate",
+   "tocopheryl acetate",
+   "dl-alpha-tocopherol acetate",
+   "tocopherol calcium succinate",
+   "vitamin e"
+  ],
+  "ja_aliases": [
+   "酢酸トコフェロール",
+   "トコフェロール酢酸エステル",
+   "コハク酸トコフェロールカルシウム",
+   "ビタミンE酢酸エステル"
+  ],
+  "ko_aliases": [
+   "토코페롤아세테이트",
+   "초산토코페롤",
+   "비타민e"
+  ]
+ },
+ "pantothenic_acid": {
+  "ja": "パントテン酸",
+  "en": "Pantothenic Acid",
+  "ko": "판토텐산",
+  "cls": "vitamin",
+  "en_aliases": [
+   "calcium pantothenate",
+   "pantothenate"
+  ],
+  "ja_aliases": [
+   "パントテン酸カルシウム"
+  ],
+  "ko_aliases": [
+   "판토텐산칼슘"
+  ]
+ },
+ "dexpanthenol": {
+  "ja": "デクスパンテノール",
+  "en": "Dexpanthenol",
+  "ko": "덱스판테놀",
+  "cls": "vitamin",
+  "en_aliases": [
+   "panthenol"
+  ],
+  "ja_aliases": [
+   "パンテノール"
+  ],
+  "ko_aliases": [
+   "판테놀"
+  ]
+ },
+ "folic_acid": {
+  "ja": "葉酸",
+  "en": "Folic Acid",
+  "ko": "엽산",
+  "cls": "vitamin",
+  "ko_aliases": [
+   "폴산"
+  ]
+ },
+ "thiamine": {
+  "ja": "チアミン",
+  "en": "Thiamine",
+  "ko": "티아민",
+  "cls": "vitamin",
+  "en_aliases": [
+   "thiamine nitrate",
+   "thiamine mononitrate",
+   "vitamin b1"
+  ],
+  "ja_aliases": [
+   "チアミン硝化物",
+   "チアミン塩化物塩酸塩"
+  ],
+  "ko_aliases": [
+   "티아민질산염",
+   "질산티아민",
+   "치아민",
+   "질산치아민"
+  ]
+ },
+ "benfotiamine": {
+  "ja": "ベンフォチアミン",
+  "en": "Benfotiamine",
+  "ko": "벤포티아민",
+  "cls": "vitamin"
+ },
+ "fursultiamine": {
+  "ja": "フルスルチアミン",
+  "en": "Fursultiamine",
+  "ko": "푸르설티아민",
+  "cls": "vitamin",
+  "ja_aliases": [
+   "フルスルチアミン塩酸塩"
+  ]
+ },
+ "bisbentiamine": {
+  "ja": "ビスベンチアミン",
+  "en": "Bisbentiamine",
+  "ko": "비스벤티아민",
+  "cls": "vitamin"
+ },
+ "cholecalciferol": {
+  "ja": "コレカルシフェロール",
+  "en": "Cholecalciferol",
+  "ko": "콜레칼시페롤",
+  "cls": "vitamin",
+  "en_aliases": [
+   "vitamin d3"
+  ],
+  "ko_aliases": [
+   "콜리칼시페롤",
+   "비타민d3"
+  ]
+ },
+ "alfacalcidol": {
+  "ja": "アルファカルシドール",
+  "en": "Alfacalcidol",
+  "ko": "알파칼시돌",
+  "cls": "vitamin"
+ },
+ "ergocalciferol": {
+  "ja": "エルゴカルシフェロール",
+  "en": "Ergocalciferol",
+  "ko": "에르고칼시페롤",
+  "cls": "vitamin",
+  "en_aliases": [
+   "vitamin d2"
+  ]
+ },
+ "ascorbic_acid": {
+  "ja": "アスコルビン酸",
+  "en": "Ascorbic Acid",
+  "ko": "아스코르브산",
+  "cls": "vitamin",
+  "en_aliases": [
+   "vitamin c",
+   "sodium ascorbate",
+   "calcium ascorbate"
+  ],
+  "ko_aliases": [
+   "아스코르빈산"
+  ]
+ },
+ "cyanocobalamin": {
+  "ja": "シアノコバラミン",
+  "en": "Cyanocobalamin",
+  "ko": "시아노코발라민",
+  "cls": "vitamin",
+  "en_aliases": [
+   "vitamin b12"
+  ]
+ },
+ "mecobalamin": {
+  "ja": "メコバラミン",
+  "en": "Mecobalamin",
+  "ko": "메코발라민",
+  "cls": "vitamin"
+ },
+ "hydroxocobalamin": {
+  "ja": "ヒドロキソコバラミン",
+  "en": "Hydroxocobalamin",
+  "ko": "히드록소코발라민",
+  "cls": "vitamin",
+  "en_aliases": [
+   "hydroxocobalamin acetate"
+  ],
+  "ja_aliases": [
+   "酢酸ヒドロキソコバラミン"
+  ]
+ },
+ "retinol": {
+  "ja": "レチノール",
+  "en": "Retinol",
+  "ko": "레티놀",
+  "cls": "vitamin",
+  "en_aliases": [
+   "retinol acetate",
+   "retinol palmitate",
+   "vitamin a"
+  ],
+  "ja_aliases": [
+   "レチノール酢酸エステル",
+   "レチノールパルミチン酸エステル"
+  ],
+  "ko_aliases": [
+   "레티놀아세테이트",
+   "레티놀팔미테이트",
+   "비타민a유",
+   "비타민a"
+  ]
+ },
+ "beta_carotene": {
+  "ja": "ベータカロテン",
+  "en": "Beta-Carotene",
+  "ko": "베타카로틴",
+  "cls": "vitamin",
+  "en_aliases": [
+   "β-carotene",
+   "betacarotene"
+  ],
+  "ko_aliases": [
+   "카로틴",
+   "베타카로틴"
+  ]
+ },
+ "biotin": {
+  "ja": "ビオチン",
+  "en": "Biotin",
+  "ko": "비오틴",
+  "cls": "vitamin"
+ },
+ "inositol": {
+  "ja": "イノシトール",
+  "en": "Inositol",
+  "ko": "이노시톨",
+  "cls": "vitamin"
+ },
+ "choline": {
+  "ja": "コリン",
+  "en": "Choline",
+  "ko": "콜린",
+  "cls": "vitamin",
+  "en_aliases": [
+   "choline tartrate",
+   "choline bitartrate"
+  ],
+  "ja_aliases": [
+   "酒石酸水素コリン"
+  ],
+  "ko_aliases": [
+   "타르타르산콜린",
+   "콜린타르타르산염",
+   "주석산수소콜린"
+  ]
+ },
+ "gamma_oryzanol": {
+  "ja": "ガンマオリザノール",
+  "en": "Gamma-Oryzanol",
+  "ko": "감마오리자놀",
+  "cls": "other",
+  "en_aliases": [
+   "γ-oryzanol",
+   "oryzanol"
+  ],
+  "ja_aliases": [
+   "γ-オリザノール"
+  ],
+  "ko_aliases": [
+   "오리자놀"
+  ]
+ },
+ "ubidecarenone": {
+  "ja": "ユビデカレノン",
+  "en": "Ubidecarenone",
+  "ko": "유비데카레논",
+  "cls": "other",
+  "en_aliases": [
+   "coenzyme q10",
+   "coq10"
+  ]
+ },
+ "ursodeoxycholic_acid": {
+  "ja": "ウルソデオキシコール酸",
+  "en": "Ursodeoxycholic Acid",
+  "ko": "우르소데옥시콜산",
+  "cls": "hepatobiliary",
+  "en_aliases": [
+   "ursodiol"
+  ],
+  "ko_aliases": [
+   "우루소데스옥시콜린산",
+   "우루소데옥시콜산"
+  ]
+ },
+ "zinc_oxide": {
+  "ja": "酸化亜鉛",
+  "en": "Zinc Oxide",
+  "ko": "산화아연",
+  "cls": "skin_protectant",
+  "ko_aliases": [
+   "산화 아연"
+  ]
+ },
+ "chondroitin": {
+  "ja": "コンドロイチン硫酸エステルナトリウム",
+  "en": "Chondroitin Sulfate",
+  "ko": "콘드로이친황산나트륨",
+  "cls": "other",
+  "en_aliases": [
+   "sodium chondroitin sulfate",
+   "chondroitin"
+  ],
+  "ja_aliases": [
+   "コンドロイチン硫酸ナトリウム",
+   "コンドロイチン"
+  ],
+  "ko_aliases": [
+   "콘드로이틴",
+   "콘드로이친"
+  ]
+ },
+ "erdosteine": {
+  "ja": "エルドステイン",
+  "en": "Erdosteine",
+  "ko": "에르도스테인",
+  "cls": "expectorant"
+ },
+ "acetylcysteine": {
+  "ja": "アセチルシステイン",
+  "en": "Acetylcysteine",
+  "ko": "아세틸시스테인",
+  "cls": "expectorant"
+ },
+ "cysteine": {
+  "ja": "L-システイン",
+  "en": "Cysteine",
+  "ko": "L-시스테인",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-cysteine"
+  ],
+  "ja_aliases": [
+   "システイン"
+  ],
+  "ko_aliases": [
+   "시스테인"
+  ]
+ },
+ "cystine": {
+  "ja": "L-シスチン",
+  "en": "Cystine",
+  "ko": "L-시스틴",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-cystine"
+  ],
+  "ja_aliases": [
+   "シスチン"
+  ],
+  "ko_aliases": [
+   "시스틴"
+  ]
+ },
+ "lidocaine": {
+  "ja": "リドカイン",
+  "en": "Lidocaine",
+  "ko": "리도카인",
+  "cls": "local_anesthetic"
+ },
+ "dibucaine": {
+  "ja": "ジブカイン",
+  "en": "Dibucaine",
+  "ko": "디부카인",
+  "cls": "local_anesthetic",
+  "en_aliases": [
+   "cinchocaine"
+  ]
+ },
+ "pramocaine": {
+  "ja": "プラモキシン",
+  "en": "Pramocaine",
+  "ko": "프라목신",
+  "cls": "local_anesthetic",
+  "en_aliases": [
+   "pramoxine"
+  ]
+ },
+ "pancreatin": {
+  "ja": "パンクレアチン",
+  "en": "Pancreatin",
+  "ko": "판크레아틴",
+  "cls": "digestive_enzyme",
+  "en_aliases": [
+   "pancrease"
+  ],
+  "ko_aliases": [
+   "판크레아스",
+   "판크레아제"
+  ]
+ },
+ "bromelain": {
+  "ja": "ブロメライン",
+  "en": "Bromelain",
+  "ko": "브로멜라인",
+  "cls": "enzyme"
+ },
+ "cellulase": {
+  "ja": "セルラーゼ",
+  "en": "Cellulase",
+  "ko": "셀룰라아제",
+  "cls": "digestive_enzyme",
+  "en_aliases": [
+   "cellulase ap3"
+  ],
+  "ja_aliases": [
+   "セルラーゼAP3"
+  ],
+  "ko_aliases": [
+   "셀룰라제"
+  ]
+ },
+ "trypsin": {
+  "ja": "トリプシン",
+  "en": "Trypsin",
+  "ko": "트립신",
+  "cls": "enzyme",
+  "en_aliases": [
+   "crystallized trypsin"
+  ],
+  "ja_aliases": [
+   "結晶トリプシン"
+  ],
+  "ko_aliases": [
+   "결정트립신"
+  ]
+ },
+ "lysozyme": {
+  "ja": "リゾチーム",
+  "en": "Lysozyme",
+  "ko": "리소짐",
+  "cls": "enzyme",
+  "ja_aliases": [
+   "リゾチーム塩酸塩"
+  ],
+  "ko_aliases": [
+   "염화리소짐"
+  ]
+ },
+ "calcium_citrate": {
+  "ja": "クエン酸カルシウム",
+  "en": "Calcium Citrate",
+  "ko": "구연산칼슘",
+  "cls": "mineral",
+  "ko_aliases": [
+   "시트르산칼슘"
+  ]
+ },
+ "calcium_phosphate": {
+  "ja": "リン酸水素カルシウム",
+  "en": "Dibasic Calcium Phosphate",
+  "ko": "인산수소칼슘",
+  "cls": "mineral",
+  "en_aliases": [
+   "anhydrous dibasic calcium phosphate",
+   "calcium hydrogen phosphate"
+  ],
+  "ko_aliases": [
+   "제이인산칼슘"
+  ]
+ },
+ "calcium_gluconate": {
+  "ja": "グルコン酸カルシウム",
+  "en": "Calcium Gluconate",
+  "ko": "글루콘산칼슘",
+  "cls": "mineral"
+ },
+ "magnesium_glycerophosphate": {
+  "ja": "グリセロリン酸マグネシウム",
+  "en": "Magnesium Glycerophosphate",
+  "ko": "글리세로인산마그네슘",
+  "cls": "mineral",
+  "ko_aliases": [
+   "글리세롤인산마그네슘"
+  ]
+ },
+ "magnesium_lactate": {
+  "ja": "乳酸マグネシウム",
+  "en": "Magnesium Lactate",
+  "ko": "젖산마그네슘",
+  "cls": "mineral",
+  "ko_aliases": [
+   "락트산마그네슘"
+  ]
+ },
+ "potassium_chloride": {
+  "ja": "塩化カリウム",
+  "en": "Potassium Chloride",
+  "ko": "염화칼륨",
+  "cls": "mineral"
+ },
+ "sodium_chloride": {
+  "ja": "塩化ナトリウム",
+  "en": "Sodium Chloride",
+  "ko": "염화나트륨",
+  "cls": "other"
+ },
+ "potassium_iodide": {
+  "ja": "ヨウ化カリウム",
+  "en": "Potassium Iodide",
+  "ko": "요오드화칼륨",
+  "cls": "mineral"
+ },
+ "iron": {
+  "ja": "鉄",
+  "en": "Iron",
+  "ko": "철",
+  "cls": "mineral",
+  "en_aliases": [
+   "ferrous fumarate",
+   "polysaccharide iron complex",
+   "ferric hydroxide polymaltose complex",
+   "ferrous sulfate",
+   "ferrous gluconate",
+   "sodium ferric gluconate complex"
+  ],
+  "ja_aliases": [
+   "フマル酸第一鉄",
+   "硫酸鉄"
+  ],
+  "ko_aliases": [
+   "푸마르산제일철",
+   "황산제일철",
+   "폴리사카라이드철착염",
+   "철착염",
+   "푸마르산철",
+   "카르보닐철",
+   "제이철",
+   "제일철",
+   "글루콘산제이철"
+  ]
+ },
+ "zinc": {
+  "ja": "亜鉛",
+  "en": "Zinc",
+  "ko": "아연",
+  "cls": "mineral",
+  "en_aliases": [
+   "zinc sulfate",
+   "zinc gluconate"
+  ],
+  "ja_aliases": [
+   "硫酸亜鉛"
+  ],
+  "ko_aliases": [
+   "황산아연",
+   "아세트산아연",
+   "초산아연",
+   "글루콘산아연",
+   "황산아연"
+  ]
+ },
+ "selenium": {
+  "ja": "セレン",
+  "en": "Selenium",
+  "ko": "셀레늄",
+  "cls": "mineral",
+  "en_aliases": [
+   "selenium in dried yeast",
+   "selenite",
+   "selenium yeast"
+  ],
+  "ja_aliases": [
+   "亜セレン酸ナトリウム"
+  ],
+  "ko_aliases": [
+   "셀레늄효모",
+   "아셀렌산나트륨"
+  ]
+ },
+ "manganese": {
+  "ja": "マンガン",
+  "en": "Manganese",
+  "ko": "망간",
+  "cls": "mineral",
+  "en_aliases": [
+   "manganese sulfate"
+  ],
+  "ja_aliases": [
+   "硫酸マンガン"
+  ],
+  "ko_aliases": [
+   "황산망간",
+   "염화망간"
+  ]
+ },
+ "copper": {
+  "ja": "酸化銅",
+  "en": "Cupric Oxide",
+  "ko": "산화구리",
+  "cls": "mineral",
+  "en_aliases": [
+   "copper oxide"
+  ],
+  "ko_aliases": [
+   "산화제이구리"
+  ]
+ },
+ "carmellose": {
+  "ja": "カルメロースナトリウム",
+  "en": "Carmellose",
+  "ko": "카르복시메틸셀룰로오스나트륨",
+  "cls": "ophthalmic_lubricant",
+  "en_aliases": [
+   "carboxymethylcellulose sodium",
+   "carboxymethylcellulose",
+   "carmellose sodium"
+  ],
+  "ja_aliases": [
+   "カルメロース"
+  ],
+  "ko_aliases": [
+   "카르복시메틸셀룰로오스",
+   "카르멜로스"
+  ]
+ },
+ "hypromellose": {
+  "ja": "ヒプロメロース",
+  "en": "Hypromellose",
+  "ko": "히프로멜로오스",
+  "cls": "ophthalmic_lubricant",
+  "en_aliases": [
+   "hydroxypropyl methylcellulose"
+  ]
+ },
+ "chlorhexidine": {
+  "ja": "クロルヘキシジン",
+  "en": "Chlorhexidine",
+  "ko": "클로르헥시딘",
+  "cls": "antiseptic",
+  "en_aliases": [
+   "chlorhexidine gluconate"
+  ],
+  "ja_aliases": [
+   "クロルヘキシジングルコン酸塩",
+   "クロルヘキシジン塩酸塩"
+  ]
+ },
+ "bisacodyl": {
+  "ja": "ビサコジル",
+  "en": "Bisacodyl",
+  "ko": "비사코딜",
+  "cls": "laxative"
+ },
+ "docusate": {
+  "ja": "ジオクチルソジウムスルホサクシネート",
+  "en": "Docusate",
+  "ko": "도큐세이트",
+  "cls": "laxative",
+  "en_aliases": [
+   "docusate sodium",
+   "dioctyl sodium sulfosuccinate"
+  ],
+  "ko_aliases": [
+   "도큐세이트나트륨"
+  ]
+ },
+ "lactulose": {
+  "ja": "ラクツロース",
+  "en": "Lactulose",
+  "ko": "락툴로오스",
+  "cls": "laxative",
+  "ko_aliases": [
+   "락툴로오즈"
+  ]
+ },
+ "simethicone": {
+  "ja": "ジメチコン",
+  "en": "Simethicone",
+  "ko": "시메티콘",
+  "cls": "antiflatulent",
+  "en_aliases": [
+   "dimethicone",
+   "dimethylpolysiloxane"
+  ],
+  "ja_aliases": [
+   "ジメチルポリシロキサン"
+  ],
+  "ko_aliases": [
+   "디메티콘",
+   "시메치콘"
+  ]
+ },
+ "almagate": {
+  "ja": "アルマゲート",
+  "en": "Almagate",
+  "ko": "알마게이트",
+  "cls": "antacid"
+ },
+ "magnesium_hydroxide": {
+  "ja": "水酸化マグネシウム",
+  "en": "Magnesium Hydroxide",
+  "ko": "수산화마그네슘",
+  "cls": "antacid"
+ },
+ "aluminum_hydroxide": {
+  "ja": "乾燥水酸化アルミニウムゲル",
+  "en": "Dried Aluminum Hydroxide Gel",
+  "ko": "건조수산화알루미늄겔",
+  "cls": "antacid",
+  "en_aliases": [
+   "dried aluminium hydroxide gel",
+   "aluminum hydroxide",
+   "aluminium hydroxide"
+  ],
+  "ja_aliases": [
+   "水酸化アルミニウム"
+  ],
+  "ko_aliases": [
+   "수산화알루미늄"
+  ]
+ },
+ "magnesium_aluminometasilicate": {
+  "ja": "メタケイ酸アルミン酸マグネシウム",
+  "en": "Magnesium Aluminometasilicate",
+  "ko": "메타규산알루민산마그네슘",
+  "cls": "antacid"
+ },
+ "sodium_alginate": {
+  "ja": "アルギン酸ナトリウム",
+  "en": "Sodium Alginate",
+  "ko": "알긴산나트륨",
+  "cls": "gastroprotective",
+  "en_aliases": [
+   "alginate",
+   "alginic acid"
+  ],
+  "ko_aliases": [
+   "알긴산"
+  ]
+ },
+ "bismuth_subnitrate": {
+  "ja": "次硝酸ビスマス",
+  "en": "Bismuth Subnitrate",
+  "ko": "차질산비스무트",
+  "cls": "antidiarrheal",
+  "ko_aliases": [
+   "비스무트차질산염"
+  ]
+ },
+ "berberine": {
+  "ja": "ベルベリン",
+  "en": "Berberine",
+  "ko": "베르베린",
+  "cls": "antidiarrheal",
+  "en_aliases": [
+   "berberine chloride"
+  ],
+  "ja_aliases": [
+   "ベルベリン塩化物"
+  ],
+  "ko_aliases": [
+   "염화베르베린"
+  ]
+ },
+ "bacillus_licheniformis": {
+  "ja": "バチルス・リケニフォルミス",
+  "en": "Bacillus Licheniformis",
+  "ko": "바실루스리케니포르미스",
+  "cls": "probiotic"
+ },
+ "saccharomyces_boulardii": {
+  "ja": "サッカロミセス・ブラウディ",
+  "en": "Saccharomyces Boulardii",
+  "ko": "사카로미세스보울라디",
+  "cls": "probiotic",
+  "ko_aliases": [
+   "사카로마이세스보울라르디",
+   "사카로마이세스"
+  ]
+ },
+ "bacillus_coagulans": {
+  "ja": "有胞子性乳酸菌",
+  "en": "Bacillus Coagulans",
+  "ko": "바실루스코아굴란스",
+  "cls": "probiotic",
+  "en_aliases": [
+   "lactobacillus sporogenes"
+  ],
+  "ko_aliases": [
+   "락토바실루스스포로게네스"
+  ]
+ },
+ "bacillus_subtilis": {
+  "ja": "枯草菌",
+  "en": "Bacillus Subtilis",
+  "ko": "바실루스서브틸리스",
+  "cls": "probiotic"
+ },
+ "lactobacillus_rhamnosus": {
+  "ja": "ラクトバチルス・ラムノーサス",
+  "en": "Lactobacillus Rhamnosus",
+  "ko": "락토바실루스람노서스",
+  "cls": "probiotic",
+  "en_aliases": [
+   "lactobacillus casei var.rhamnosus",
+   "lactobacillus casei var. rhamnosus"
+  ],
+  "ko_aliases": [
+   "람노수스"
+  ]
+ },
+ "hydrocortisone": {
+  "ja": "ヒドロコルチゾン",
+  "en": "Hydrocortisone",
+  "ko": "히드로코르티손",
+  "cls": "corticosteroid",
+  "en_aliases": [
+   "hydrocortisone acetate"
+  ],
+  "ja_aliases": [
+   "ヒドロコルチゾン酢酸エステル"
+  ],
+  "ko_aliases": [
+   "히드로코르티손아세테이트",
+   "하이드로코티손",
+   "하이드로코르티손"
+  ]
+ },
+ "enoxolone": {
+  "ja": "グリチルレチン酸",
+  "en": "Enoxolone",
+  "ko": "에녹솔론",
+  "cls": "anti_inflammatory",
+  "en_aliases": [
+   "glycyrrhetinic acid",
+   "18β-glycyrrhetinic acid"
+  ],
+  "ko_aliases": [
+   "글리시레틴산"
+  ]
+ },
+ "allantoin": {
+  "ja": "アラントイン",
+  "en": "Allantoin",
+  "ko": "알란토인",
+  "cls": "skin_protectant"
+ },
+ "gentamicin": {
+  "ja": "ゲンタマイシン",
+  "en": "Gentamicin",
+  "ko": "겐타마이신",
+  "cls": "antibiotic",
+  "ja_aliases": [
+   "ゲンタマイシン硫酸塩"
+  ]
+ },
+ "neomycin": {
+  "ja": "フラジオマイシン",
+  "en": "Neomycin",
+  "ko": "네오마이신",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "fradiomycin"
+  ],
+  "ja_aliases": [
+   "フラジオマイシン硫酸塩"
+  ]
+ },
+ "polymyxin_b": {
+  "ja": "ポリミキシンB",
+  "en": "Polymyxin B",
+  "ko": "폴리믹신B",
+  "cls": "antibiotic",
+  "ja_aliases": [
+   "ポリミキシンB硫酸塩"
+  ]
+ },
+ "mupirocin": {
+  "ja": "ムピロシン",
+  "en": "Mupirocin",
+  "ko": "무피로신",
+  "cls": "antibiotic"
+ },
+ "sulfamethoxazole": {
+  "ja": "スルファメトキサゾール",
+  "en": "Sulfamethoxazole",
+  "ko": "설파메톡사졸",
+  "cls": "antibiotic"
+ },
+ "flurbiprofen": {
+  "ja": "フルルビプロフェン",
+  "en": "Flurbiprofen",
+  "ko": "플루르비프로펜",
+  "cls": "nsaid"
+ },
+ "naproxen": {
+  "ja": "ナプロキセン",
+  "en": "Naproxen",
+  "ko": "나프록센",
+  "cls": "nsaid"
+ },
+ "clonixin": {
+  "ja": "クロニキシン",
+  "en": "Clonixin",
+  "ko": "클로닉신",
+  "cls": "nsaid",
+  "en_aliases": [
+   "clonixin lysinate"
+  ],
+  "ko_aliases": [
+   "클로닉신리신염"
+  ]
+ },
+ "benzydamine": {
+  "ja": "ベンジダミン",
+  "en": "Benzydamine",
+  "ko": "벤지다민",
+  "cls": "nsaid"
+ },
+ "minoxidil": {
+  "ja": "ミノキシジル",
+  "en": "Minoxidil",
+  "ko": "미녹시딜",
+  "cls": "hair_growth"
+ },
+ "carbazochrome": {
+  "ja": "カルバゾクロム",
+  "en": "Carbazochrome",
+  "ko": "카르바조크롬",
+  "cls": "hemostatic",
+  "en_aliases": [
+   "carbazochrome sodium sulfonate"
+  ],
+  "ja_aliases": [
+   "カルバゾクロムスルホン酸ナトリウム"
+  ]
+ },
+ "aminocaproic_acid": {
+  "ja": "アミノカプロン酸",
+  "en": "Aminocaproic Acid",
+  "ko": "아미노카프로산",
+  "cls": "hemostatic"
+ },
+ "tranexamic_acid": {
+  "ja": "トラネキサム酸",
+  "en": "Tranexamic Acid",
+  "ko": "트라넥삼산",
+  "cls": "hemostatic",
+  "ko_aliases": [
+   "트라넥사민산"
+  ]
+ },
+ "diosmin": {
+  "ja": "ジオスミン",
+  "en": "Diosmin",
+  "ko": "디오스민",
+  "cls": "vasoprotective"
+ },
+ "belladonna_alkaloids": {
+  "ja": "ベラドンナ総アルカロイド",
+  "en": "Belladonna Total Alkaloids",
+  "ko": "벨라돈나총알칼로이드",
+  "cls": "anticholinergic",
+  "en_aliases": [
+   "belladonna total alkaloid",
+   "belladonna alkaloids"
+  ],
+  "ko_aliases": [
+   "벨라돈나총알카로이드",
+   "밸라돈나총알카로이드"
+  ]
+ },
+ "scopolamine": {
+  "ja": "スコポラミン",
+  "en": "Scopolamine",
+  "ko": "스코폴라민",
+  "cls": "anticholinergic",
+  "en_aliases": [
+   "scopolamine hydrobromide",
+   "hyoscine"
+  ],
+  "ja_aliases": [
+   "スコポラミン臭化水素酸塩"
+  ]
+ },
+ "dicycloverine": {
+  "ja": "ジサイクロミン",
+  "en": "Dicycloverine",
+  "ko": "디시클로민",
+  "cls": "anticholinergic",
+  "en_aliases": [
+   "dicyclomine"
+  ],
+  "ko_aliases": [
+   "디사이클로민"
+  ]
+ },
+ "papaverine": {
+  "ja": "パパベリン",
+  "en": "Papaverine",
+  "ko": "파파베린",
+  "cls": "antispasmodic"
+ },
+ "dimenhydrinate": {
+  "ja": "ジメンヒドリナート",
+  "en": "Dimenhydrinate",
+  "ko": "디멘히드리네이트",
+  "cls": "antiemetic"
+ },
+ "meclizine": {
+  "ja": "メクリジン",
+  "en": "Meclizine",
+  "ko": "메클리진",
+  "cls": "antiemetic",
+  "en_aliases": [
+   "meclozine"
+  ]
+ },
+ "pamabrom": {
+  "ja": "パマブロム",
+  "en": "Pamabrom",
+  "ko": "파마브롬",
+  "cls": "diuretic"
+ },
+ "doxylamine": {
+  "ja": "ドキシラミン",
+  "en": "Doxylamine",
+  "ko": "독실아민",
+  "cls": "antihistamine",
+  "en_aliases": [
+   "doxylamine succinate"
+  ],
+  "ja_aliases": [
+   "ドキシラミンコハク酸塩"
+  ],
+  "ko_aliases": [
+   "독시라민"
+  ]
+ },
+ "brompheniramine": {
+  "ja": "ブロムフェニラミン",
+  "en": "Brompheniramine",
+  "ko": "브롬페니라민",
+  "cls": "antihistamine"
+ },
+ "xylometazoline": {
+  "ja": "キシロメタゾリン",
+  "en": "Xylometazoline",
+  "ko": "자일로메타졸린",
+  "cls": "sympathomimetic"
+ },
+ "neostigmine": {
+  "ja": "ネオスチグミン",
+  "en": "Neostigmine",
+  "ko": "네오스티그민",
+  "cls": "cholinergic",
+  "en_aliases": [
+   "neostigmine methylsulfate"
+  ],
+  "ja_aliases": [
+   "ネオスチグミンメチル硫酸塩"
+  ]
+ },
+ "potassium_guaiacolsulfonate": {
+  "ja": "グアヤコールスルホン酸カリウム",
+  "en": "Guaiacolsulfonate",
+  "ko": "구아이아콜설폰산칼륨",
+  "cls": "expectorant",
+  "en_aliases": [
+   "potassium guaiacolsulfonate",
+   "sulfogaiacol"
+  ],
+  "ko_aliases": [
+   "구아야콜설폰산칼륨"
+  ]
+ },
+ "acrinol": {
+  "ja": "アクリノール",
+  "en": "Acrinol",
+  "ko": "아크리놀",
+  "cls": "antiseptic",
+  "en_aliases": [
+   "ethacridine lactate",
+   "ethacridine"
+  ],
+  "ja_aliases": [
+   "アクリノール水和物"
+  ]
+ },
+ "isopropylmethylphenol": {
+  "ja": "イソプロピルメチルフェノール",
+  "en": "Isopropylmethylphenol",
+  "ko": "이소프로필메틸페놀",
+  "cls": "antiseptic",
+  "en_aliases": [
+   "isopropyl methylphenol"
+  ]
+ },
+ "cetylpyridinium": {
+  "ja": "セチルピリジニウム",
+  "en": "Cetylpyridinium",
+  "ko": "세틸피리디늄",
+  "cls": "antiseptic",
+  "en_aliases": [
+   "cetylpyridinium chloride"
+  ],
+  "ja_aliases": [
+   "セチルピリジニウム塩化物"
+  ],
+  "ko_aliases": [
+   "염화세틸피리디늄",
+   "세칠피리디늄"
+  ]
+ },
+ "crotamiton": {
+  "ja": "クロタミトン",
+  "en": "Crotamiton",
+  "ko": "크로타미톤",
+  "cls": "antipruritic"
+ },
+ "heparin": {
+  "ja": "ヘパリンナトリウム",
+  "en": "Heparin",
+  "ko": "헤파린",
+  "cls": "topical_heparinoid",
+  "en_aliases": [
+   "heparin sodium"
+  ],
+  "ja_aliases": [
+   "ヘパリン"
+  ],
+  "ko_aliases": [
+   "헤파린나트륨"
+  ]
+ },
+ "heparinoid": {
+  "ja": "ヘパリン類似物質",
+  "en": "Heparinoid",
+  "ko": "헤파리노이드",
+  "cls": "topical_heparinoid",
+  "en_aliases": [
+   "mucopolysaccharide polysulfate"
+  ],
+  "ko_aliases": [
+   "뮤코폴리사카리드폴리설페이트"
+  ]
+ },
+ "chlorzoxazone": {
+  "ja": "クロルゾキサゾン",
+  "en": "Chlorzoxazone",
+  "ko": "클로르족사존",
+  "cls": "muscle_relaxant"
+ },
+ "hydroquinone": {
+  "ja": "ハイドロキノン",
+  "en": "Hydroquinone",
+  "ko": "히드로퀴논",
+  "cls": "depigmenting"
+ },
+ "urea": {
+  "ja": "尿素",
+  "en": "Urea",
+  "ko": "요소",
+  "cls": "moisturizer",
+  "ko_aliases": [
+   "우레아"
+  ]
+ },
+ "bromisoval": {
+  "ja": "ブロモバレリル尿素",
+  "en": "Bromisoval",
+  "ko": "브롬발레릴요소",
+  "cls": "sedative",
+  "en_aliases": [
+   "bromvalerylurea",
+   "bromovalerylurea"
+  ]
+ },
+ "amorolfine": {
+  "ja": "アモロルフィン",
+  "en": "Amorolfine",
+  "ko": "아모롤핀",
+  "cls": "antifungal",
+  "ja_aliases": [
+   "アモロルフィン塩酸塩"
+  ]
+ },
+ "ciclopirox": {
+  "ja": "シクロピロクスオラミン",
+  "en": "Ciclopirox",
+  "ko": "시클로피록스",
+  "cls": "antifungal",
+  "en_aliases": [
+   "ciclopirox olamine"
+  ]
+ },
+ "naftifine": {
+  "ja": "ナフチフィン",
+  "en": "Naftifine",
+  "ko": "나프티핀",
+  "cls": "antifungal"
+ },
+ "taurine": {
+  "ja": "タウリン",
+  "en": "Taurine",
+  "ko": "타우린",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "aminoethylsulfonic acid"
+  ],
+  "ja_aliases": [
+   "アミノエチルスルホン酸"
+  ]
+ },
+ "carnitine": {
+  "ja": "カルニチン",
+  "en": "Carnitine",
+  "ko": "카르니틴",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-carnitine",
+   "levocarnitine"
+  ],
+  "ja_aliases": [
+   "レボカルニチン"
+  ],
+  "ko_aliases": [
+   "L-카르니틴"
+  ]
+ },
+ "arginine": {
+  "ja": "アルギニン",
+  "en": "Arginine",
+  "ko": "아르기닌",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-arginine"
+  ],
+  "ja_aliases": [
+   "L-アルギニン"
+  ],
+  "ko_aliases": [
+   "L-아르기닌"
+  ]
+ },
+ "citrulline": {
+  "ja": "シトルリン",
+  "en": "Citrulline",
+  "ko": "시트룰린",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "citrulline malate"
+  ]
+ },
+ "glutathione": {
+  "ja": "グルタチオン",
+  "en": "Glutathione",
+  "ko": "글루타티온",
+  "cls": "other",
+  "en_aliases": [
+   "reduced glutathione"
+  ],
+  "ko_aliases": [
+   "글루타치온"
+  ]
+ },
+ "methionine": {
+  "ja": "メチオニン",
+  "en": "Methionine",
+  "ko": "메티오닌",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-methionine",
+   "dl-methionine"
+  ]
+ },
+ "lysine": {
+  "ja": "リジン",
+  "en": "Lysine",
+  "ko": "리신",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-lysine",
+   "l-lysine hydrochloride"
+  ],
+  "ja_aliases": [
+   "L-リジン塩酸塩"
+  ],
+  "ko_aliases": [
+   "L-리신염산염",
+   "라이신"
+  ]
+ },
+ "isoleucine": {
+  "ja": "イソロイシン",
+  "en": "Isoleucine",
+  "ko": "이소류신",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-isoleucine"
+  ]
+ },
+ "leucine": {
+  "ja": "ロイシン",
+  "en": "Leucine",
+  "ko": "류신",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-leucine"
+  ]
+ },
+ "valine": {
+  "ja": "バリン",
+  "en": "Valine",
+  "ko": "발린",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-valine"
+  ]
+ },
+ "phenylalanine": {
+  "ja": "フェニルアラニン",
+  "en": "Phenylalanine",
+  "ko": "페닐알라닌",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-phenylalanine"
+  ]
+ },
+ "threonine": {
+  "ja": "トレオニン",
+  "en": "Threonine",
+  "ko": "트레오닌",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "l-threonine"
+  ]
+ },
+ "dipotassium_glycyrrhizinate": {
+  "ja": "グリチルリチン酸二カリウム",
+  "en": "Dipotassium Glycyrrhizinate",
+  "ko": "글리시리진산이칼륨",
+  "cls": "anti_inflammatory",
+  "en_aliases": [
+   "glycyrrhizinate",
+   "glycyrrhizic acid",
+   "ammonium glycyrrhizinate",
+   "monoammonium glycyrrhizinate"
+  ],
+  "ja_aliases": [
+   "グリチルリチン酸",
+   "グリチルリチン酸モノアンモニウム"
+  ],
+  "ko_aliases": [
+   "글리시리진산",
+   "글리시리진산암모늄"
+  ]
+ },
+ "dexibuprofen": {
+  "ja": "デキシブプロフェン",
+  "en": "Dexibuprofen",
+  "ko": "덱시부프로펜",
+  "cls": "nsaid"
+ },
+ "valaciclovir": {
+  "ja": "バラシクロビル",
+  "en": "Valaciclovir",
+  "ko": "발라시클로비르",
+  "cls": "antiviral",
+  "en_aliases": [
+   "valacyclovir"
+  ],
+  "ja_aliases": [
+   "バラシクロビル塩酸塩"
+  ],
+  "ko_aliases": [
+   "발라시클로버"
+  ]
+ },
+ "polaprezinc": {
+  "ja": "ポラプレジンク",
+  "en": "Polaprezinc",
+  "ko": "폴라프레징크",
+  "cls": "gastroprotective"
+ },
+ "bacitracin": {
+  "ja": "バシトラシン",
+  "en": "Bacitracin",
+  "ko": "바시트라신",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "bacitracin zinc"
+  ],
+  "ko_aliases": [
+   "바시트라신아연"
+  ]
+ },
+ "pyrithione_zinc": {
+  "ja": "ジンクピリチオン",
+  "en": "Pyrithione Zinc",
+  "ko": "피리티온아연",
+  "cls": "antifungal",
+  "en_aliases": [
+   "zinc pyrithione"
+  ],
+  "ko_aliases": [
+   "징크피리치온"
+  ]
+ },
+ "choline_alfoscerate": {
+  "ja": "コリンアルフォセレート",
+  "en": "Choline Alfoscerate",
+  "ko": "콜린알포세레이트",
+  "cls": "other",
+  "en_aliases": [
+   "alpha-gpc"
+  ]
+ },
+ "fenofibrate": {
+  "ja": "フェノフィブラート",
+  "en": "Fenofibrate",
+  "ko": "페노피브레이트",
+  "cls": "lipid",
+  "en_aliases": [
+   "choline fenofibrate",
+   "fenofibric acid"
+  ],
+  "ko_aliases": [
+   "페노피브레이트콜린"
+  ]
+ },
+ "bendazac": {
+  "ja": "ベンダザック",
+  "en": "Bendazac",
+  "ko": "벤다작",
+  "cls": "other",
+  "en_aliases": [
+   "bendazac lysine"
+  ],
+  "ko_aliases": [
+   "벤다작리신"
+  ]
+ },
+ "pseudoephedrine": {
+  "ja": "プソイドエフェドリン",
+  "en": "Pseudoephedrine",
+  "ko": "슈도에페드린",
+  "cls": "sympathomimetic",
+  "ja_aliases": [
+   "プソイドエフェドリン塩酸塩",
+   "塩酸プソイドエフェドリン"
+  ],
+  "ko_aliases": [
+   "염산슈도에페드린",
+   "수도에페드린",
+   "염산수도에페드린"
+  ]
+ },
+ "levocloperastine": {
+  "ja": "レボクロペラスチン",
+  "en": "Levocloperastine",
+  "ko": "레보클로페라스틴",
+  "cls": "antitussive",
+  "en_aliases": [
+   "levocloperastine fendizoate"
+  ]
+ },
+ "bismuth_subsalicylate": {
+  "ja": "次サリチル酸ビスマス",
+  "en": "Bismuth Subsalicylate",
+  "ko": "차살리실산비스무트",
+  "cls": "antidiarrheal",
+  "ko_aliases": [
+   "비스무트차살리실산",
+   "차살리실산비스무트"
+  ]
+ },
+ "isotretinoin": {
+  "ja": "イソトレチノイン",
+  "en": "Isotretinoin",
+  "ko": "이소트레티노인",
+  "cls": "retinoid"
+ },
+ "tretinoin": {
+  "ja": "トレチノイン",
+  "en": "Tretinoin",
+  "ko": "트레티노인",
+  "cls": "retinoid"
+ },
+ "doxycycline": {
+  "ja": "ドキシサイクリン",
+  "en": "Doxycycline",
+  "ko": "독시사이클린",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "doxycycline hyclate"
+  ]
+ },
+ "minocycline": {
+  "ja": "ミノサイクリン",
+  "en": "Minocycline",
+  "ko": "미노사이클린",
+  "cls": "antibiotic"
+ },
+ "cefaclor": {
+  "ja": "セファクロル",
+  "en": "Cefaclor",
+  "ko": "세파클러",
+  "cls": "antibiotic",
+  "ko_aliases": [
+   "세파클로"
+  ]
+ },
+ "cefadroxil": {
+  "ja": "セファドロキシル",
+  "en": "Cefadroxil",
+  "ko": "세파드록실",
+  "cls": "antibiotic"
+ },
+ "cefradine": {
+  "ja": "セフラジン",
+  "en": "Cefradine",
+  "ko": "세프라딘",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "cephradine"
+  ]
+ },
+ "cefalexin": {
+  "ja": "セファレキシン",
+  "en": "Cefalexin",
+  "ko": "세파렉신",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "cephalexin"
+  ],
+  "ko_aliases": [
+   "세팔렉신"
+  ]
+ },
+ "cefixime": {
+  "ja": "セフィキシム",
+  "en": "Cefixime",
+  "ko": "세픽심",
+  "cls": "antibiotic"
+ },
+ "cefpodoxime": {
+  "ja": "セフポドキシム",
+  "en": "Cefpodoxime",
+  "ko": "세프포독심",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "cefpodoxime proxetil"
+  ]
+ },
+ "cefuroxime": {
+  "ja": "セフロキシム",
+  "en": "Cefuroxime",
+  "ko": "세푸록심",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "cefuroxime axetil"
+  ]
+ },
+ "amoxicillin": {
+  "ja": "アモキシシリン",
+  "en": "Amoxicillin",
+  "ko": "아목시실린",
+  "cls": "antibiotic"
+ },
+ "clavulanic_acid": {
+  "ja": "クラブラン酸",
+  "en": "Clavulanic Acid",
+  "ko": "클라불란산",
+  "cls": "antibiotic",
+  "en_aliases": [
+   "clavulanate",
+   "potassium clavulanate",
+   "diluted potassium clavulanate"
+  ],
+  "ja_aliases": [
+   "クラブラン酸カリウム"
+  ],
+  "ko_aliases": [
+   "클라불란산칼륨"
+  ]
+ },
+ "ampicillin": {
+  "ja": "アンピシリン",
+  "en": "Ampicillin",
+  "ko": "암피실린",
+  "cls": "antibiotic"
+ },
+ "azithromycin": {
+  "ja": "アジスロマイシン",
+  "en": "Azithromycin",
+  "ko": "아지트로마이신",
+  "cls": "antibiotic"
+ },
+ "clarithromycin": {
+  "ja": "クラリスロマイシン",
+  "en": "Clarithromycin",
+  "ko": "클래리트로마이신",
+  "cls": "antibiotic",
+  "ko_aliases": [
+   "클라리스로마이신"
+  ]
+ },
+ "roxithromycin": {
+  "ja": "ロキシスロマイシン",
+  "en": "Roxithromycin",
+  "ko": "록시트로마이신",
+  "cls": "antibiotic"
+ },
+ "erythromycin": {
+  "ja": "エリスロマイシン",
+  "en": "Erythromycin",
+  "ko": "에리트로마이신",
+  "cls": "antibiotic",
+  "ko_aliases": [
+   "에리스로마이신"
+  ]
+ },
+ "levofloxacin": {
+  "ja": "レボフロキサシン",
+  "en": "Levofloxacin",
+  "ko": "레보플록사신",
+  "cls": "antibiotic"
+ },
+ "ciprofloxacin": {
+  "ja": "シプロフロキサシン",
+  "en": "Ciprofloxacin",
+  "ko": "시프로플록사신",
+  "cls": "antibiotic"
+ },
+ "ofloxacin": {
+  "ja": "オフロキサシン",
+  "en": "Ofloxacin",
+  "ko": "오플록사신",
+  "cls": "antibiotic"
+ },
+ "metronidazole": {
+  "ja": "メトロニダゾール",
+  "en": "Metronidazole",
+  "ko": "메트로니다졸",
+  "cls": "antibiotic"
+ },
+ "famciclovir": {
+  "ja": "ファムシクロビル",
+  "en": "Famciclovir",
+  "ko": "팜시클로비르",
+  "cls": "antiviral",
+  "ko_aliases": [
+   "팜시클로버"
+  ]
+ },
+ "methylprednisolone": {
+  "ja": "メチルプレドニゾロン",
+  "en": "Methylprednisolone",
+  "ko": "메틸프레드니솔론",
+  "cls": "corticosteroid"
+ },
+ "prednisolone": {
+  "ja": "プレドニゾロン",
+  "en": "Prednisolone",
+  "ko": "프레드니솔론",
+  "cls": "corticosteroid"
+ },
+ "dexamethasone": {
+  "ja": "デキサメタゾン",
+  "en": "Dexamethasone",
+  "ko": "덱사메타손",
+  "cls": "corticosteroid"
+ },
+ "deflazacort": {
+  "ja": "デフラザコルト",
+  "en": "Deflazacort",
+  "ko": "데플라자코트",
+  "cls": "corticosteroid"
+ },
+ "betamethasone": {
+  "ja": "ベタメタゾン",
+  "en": "Betamethasone",
+  "ko": "베타메타손",
+  "cls": "corticosteroid"
+ },
+ "clobetasol": {
+  "ja": "クロベタゾール",
+  "en": "Clobetasol",
+  "ko": "클로베타솔",
+  "cls": "corticosteroid",
+  "en_aliases": [
+   "clobetasol propionate"
+  ]
+ },
+ "desonide": {
+  "ja": "デソニド",
+  "en": "Desonide",
+  "ko": "데소니드",
+  "cls": "corticosteroid",
+  "ko_aliases": [
+   "데소나이드"
+  ]
+ },
+ "aceclofenac": {
+  "ja": "アセクロフェナク",
+  "en": "Aceclofenac",
+  "ko": "아세클로페낙",
+  "cls": "nsaid"
+ },
+ "celecoxib": {
+  "ja": "セレコキシブ",
+  "en": "Celecoxib",
+  "ko": "세레콕시브",
+  "cls": "nsaid"
+ },
+ "zaltoprofen": {
+  "ja": "ザルトプロフェン",
+  "en": "Zaltoprofen",
+  "ko": "잘토프로펜",
+  "cls": "nsaid"
+ },
+ "dexketoprofen": {
+  "ja": "デクスケトプロフェン",
+  "en": "Dexketoprofen",
+  "ko": "덱스케토프로펜",
+  "cls": "nsaid"
+ },
+ "meloxicam": {
+  "ja": "メロキシカム",
+  "en": "Meloxicam",
+  "ko": "멜록시캄",
+  "cls": "nsaid"
+ },
+ "talniflumate": {
+  "ja": "タルニフルマート",
+  "en": "Talniflumate",
+  "ko": "탈니플루메이트",
+  "cls": "nsaid"
+ },
+ "morniflumate": {
+  "ja": "モルニフルマート",
+  "en": "Morniflumate",
+  "ko": "모르니플루메이트",
+  "cls": "nsaid"
+ },
+ "tramadol": {
+  "ja": "トラマドール",
+  "en": "Tramadol",
+  "ko": "트라마돌",
+  "cls": "analgesic_opioid"
+ },
+ "ebastine": {
+  "ja": "エバスチン",
+  "en": "Ebastine",
+  "ko": "에바스틴",
+  "cls": "antihistamine"
+ },
+ "levocetirizine": {
+  "ja": "レボセチリジン",
+  "en": "Levocetirizine",
+  "ko": "레보세티리진",
+  "cls": "antihistamine"
+ },
+ "desloratadine": {
+  "ja": "デスロラタジン",
+  "en": "Desloratadine",
+  "ko": "데스로라타딘",
+  "cls": "antihistamine"
+ },
+ "olopatadine": {
+  "ja": "オロパタジン",
+  "en": "Olopatadine",
+  "ko": "올로파타딘",
+  "cls": "antihistamine"
+ },
+ "hydroxyzine": {
+  "ja": "ヒドロキシジン",
+  "en": "Hydroxyzine",
+  "ko": "히드록시진",
+  "cls": "antihistamine",
+  "ko_aliases": [
+   "하이드록시진"
+  ]
+ },
+ "esomeprazole": {
+  "ja": "エソメプラゾール",
+  "en": "Esomeprazole",
+  "ko": "에스오메프라졸",
+  "cls": "ppi"
+ },
+ "pantoprazole": {
+  "ja": "パントプラゾール",
+  "en": "Pantoprazole",
+  "ko": "판토프라졸",
+  "cls": "ppi"
+ },
+ "mosapride": {
+  "ja": "モサプリド",
+  "en": "Mosapride",
+  "ko": "모사프리드",
+  "cls": "gi_motility",
+  "en_aliases": [
+   "mosapride citrate"
+  ]
+ },
+ "levosulpiride": {
+  "ja": "レボスルピリド",
+  "en": "Levosulpiride",
+  "ko": "레보설피리드",
+  "cls": "gi_motility"
+ },
+ "domperidone": {
+  "ja": "ドンペリドン",
+  "en": "Domperidone",
+  "ko": "돔페리돈",
+  "cls": "gi_motility"
+ },
+ "metoclopramide": {
+  "ja": "メトクロプラミド",
+  "en": "Metoclopramide",
+  "ko": "메토클로프라미드",
+  "cls": "gi_motility"
+ },
+ "itraconazole": {
+  "ja": "イトラコナゾール",
+  "en": "Itraconazole",
+  "ko": "이트라코나졸",
+  "cls": "antifungal"
+ },
+ "fluconazole": {
+  "ja": "フルコナゾール",
+  "en": "Fluconazole",
+  "ko": "플루코나졸",
+  "cls": "antifungal"
+ },
+ "ketoconazole": {
+  "ja": "ケトコナゾール",
+  "en": "Ketoconazole",
+  "ko": "케토코나졸",
+  "cls": "antifungal"
+ },
+ "finasteride": {
+  "ja": "フィナステリド",
+  "en": "Finasteride",
+  "ko": "피나스테리드",
+  "cls": "hair_growth"
+ },
+ "spironolactone": {
+  "ja": "スピロノラクトン",
+  "en": "Spironolactone",
+  "ko": "스피로노락톤",
+  "cls": "diuretic"
+ },
+ "tacrolimus": {
+  "ja": "タクロリムス",
+  "en": "Tacrolimus",
+  "ko": "타크로리무스",
+  "cls": "immunosuppressant"
+ },
+ "pimecrolimus": {
+  "ja": "ピメクロリムス",
+  "en": "Pimecrolimus",
+  "ko": "피메크롤리무스",
+  "cls": "immunosuppressant"
+ },
+ "zolpidem": {
+  "ja": "ゾルピデム",
+  "en": "Zolpidem",
+  "ko": "졸피뎀",
+  "cls": "hypnotic"
+ },
+ "diazepam": {
+  "ja": "ジアゼパム",
+  "en": "Diazepam",
+  "ko": "디아제팜",
+  "cls": "anxiolytic"
+ },
+ "alprazolam": {
+  "ja": "アルプラゾラム",
+  "en": "Alprazolam",
+  "ko": "알프라졸람",
+  "cls": "anxiolytic"
+ },
+ "magnolia_bark": {
+  "ja": "コウボク",
+  "en": "Magnolia Bark",
+  "ko": "후박",
+  "cls": "crude",
+  "en_aliases": [
+   "magnolia bark extract powder"
+  ],
+  "ja_aliases": [
+   "厚朴"
+  ],
+  "crude": true
+ },
+ "cinnamon_oil": {
+  "ja": "ケイヒ油",
+  "en": "Cinnamon Oil",
+  "ko": "계피유",
+  "cls": "crude",
+  "crude": true
+ },
+ "lemon_oil": {
+  "ja": "レモン油",
+  "en": "Lemon Oil",
+  "ko": "레몬유",
+  "cls": "crude",
+  "crude": true
+ },
+ "fennel_oil": {
+  "ja": "ウイキョウ油",
+  "en": "Fennel Oil",
+  "ko": "회향유",
+  "cls": "crude",
+  "crude": true
+ },
+ "protease": {
+  "ja": "プロテアーゼ",
+  "en": "Protease",
+  "ko": "프로테아제",
+  "cls": "digestive_enzyme",
+  "ja_aliases": [
+   "プロザイム"
+  ]
+ },
+ "potassium_aspartate": {
+  "ja": "アスパラギン酸カリウム",
+  "en": "Potassium Aspartate",
+  "ko": "아스파르트산칼륨",
+  "cls": "amino_acid",
+  "en_aliases": [
+   "potassium l-aspartate"
+  ],
+  "ja_aliases": [
+   "L-アスパラギン酸カリウム"
+  ],
+  "ko_aliases": [
+   "아스파라긴산칼륨"
+  ]
+ }
+}
