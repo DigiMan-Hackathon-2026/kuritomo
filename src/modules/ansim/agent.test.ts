@@ -89,7 +89,7 @@ describe("찍으면 안심 LINE flow", () => {
     expect(info).not.toHaveBeenCalled();
   });
 
-  it.each([[4, false], [10, true]])("shows all %i readable drug names in a single LINE reply", async (count, hasReadings) => {
+  it.each([[4, false], [10, true]])("shows all %i readable drug names and a separate source message", async (count, hasReadings) => {
     const readings = Array.from({ length: count }, (_, index) => ({
       name: `테스트약${index}정`, strength: null,
     }));
@@ -105,12 +105,16 @@ describe("찍으면 안심 LINE flow", () => {
     const before = line.sent.length;
     await agent.handleEvent(image("many-products"));
     const reply = line.sent.slice(before).map(({ message }) => message);
-    expect(reply).toHaveLength(1);
+    expect(reply).toHaveLength(2);
     expect(reply[0].type).toBe("text");
     if (reply[0].type === "text") {
       for (const { name } of readings) expect(reply[0].text).toContain(name);
       expect(reply[0].text.length).toBeLessThanOrEqual(5000);
     }
+    expect(reply[1]).toMatchObject({
+      type: "text",
+      text: expect.stringMatching(/식품의약품안전처[\s\S]*https:\/\/nedrug\.mfds\.go\.kr\/searchDrug/u),
+    });
     expect(info).not.toHaveBeenCalled();
     expect(readImage).not.toHaveBeenCalled();
   });

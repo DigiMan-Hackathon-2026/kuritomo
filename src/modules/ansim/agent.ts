@@ -58,6 +58,7 @@ const photoNotice = {
 };
 const retry = "名前・支店名、または薬の名前が見える写真をもう一度送ってください。\n이름과 지점명 또는 약 이름이 보이는 사진을 다시 보내 주세요.";
 const drugPhotoRetry = "薬の名前を読み取れませんでした。名前がはっきり見える写真を送ってください。\n약 이름을 읽지 못했어요. 이름이 잘 보이도록 다시 찍어 주세요.";
+const drugPhotoSource = "公的な情報源 · 공식 출처\n\n韓国の食品医薬品安全処（MFDS）の公式サイトで製品名を検索すると、成分や承認情報を確認できます。\n식품의약품안전처의 공식 사이트 ‘의약품안전나라’에서 제품명으로 검색하면 성분과 허가 정보를 확인할 수 있어요.\n\nhttps://nedrug.mfds.go.kr/searchDrug";
 const drugRetry = "公式情報を調べるには、箱に書かれた名前と規格を「!薬 名前 規格」の形で送ってください。\n공식 정보를 조회하려면 포장에 적힌 이름과 함량을 ‘!약 이름 함량’ 형식으로 보내 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
@@ -120,7 +121,10 @@ function drugPhotoAnswer(readings: DrugPhotoReading[]): Answer {
   const list = [...names.values()].slice(0, MAX_DRUG_PHOTO_NAMES)
     .map(({ name, candidate }) => `・${name}${candidate ? "（候補 · 이름 후보）" : ""}`).join("\n");
   return {
-    messages: [message(`写真から読み取った薬の名前 · 사진에서 읽은 약 이름\n\n${list}\n\nパッケージに書かれた名前と見比べてください。\n포장에 적힌 이름과 비교해 주세요.`)],
+    messages: [
+      message(`写真から読み取った薬の名前 · 사진에서 읽은 약 이름\n\n${list}\n\nパッケージに書かれた名前と見比べてください。\n포장에 적힌 이름과 비교해 주세요.`),
+      message(drugPhotoSource),
+    ],
     outcome: "ok",
   };
 }
