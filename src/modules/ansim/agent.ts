@@ -13,7 +13,7 @@ export type Clinic = {
 };
 
 type DrugCandidate = { name: string; item_seq: string };
-type DrugMatch = { input: string; status: string; name?: string; item_seq?: string | null; matched_by?: string; candidate_items?: DrugCandidate[] };
+export type DrugMatch = { input: string; status: string; name?: string; item_seq?: string | null; matched_by?: string; candidate_items?: DrugCandidate[] };
 type Caution = { title: string; items: string[] };
 type DrugInfo = {
   status: "ok" | "no_document";
@@ -33,12 +33,17 @@ export interface DrugLookup {
   info(code: string): Promise<DrugInfo | null>;
 }
 
+export interface MatchingLookup {
+  clinic(text: string): Promise<{ candidates: Clinic[]; confirmed: Clinic | null }>;
+  drug(name: string): Promise<DrugMatch | null>;
+}
+
 const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。処方箋は名前・生年月日などを隠し、薬の名前と規格だけが見えるようにしてください。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 처방전은 이름과 생년월일 등을 가리고 약 이름과 함량만 보이게 해 주세요.";
 const retry = "名前・支店名、または薬の名前と規格が見える写真をもう一度送ってください。\n이름과 지점명 또는 약 이름과 함량이 보이는 사진을 다시 보내 주세요.";
 const drugRetry = "薬の名前と規格が見える写真を送るか、「薬」の後に箱に書かれた名前と規格を入力してください。\n약 이름과 함량이 보이는 사진을 보내거나, ‘약’ 다음에 포장에 적힌 이름과 함량을 입력해 주세요.";
 const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
 const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
-const clinicText = /의원|클리닉|피부과|성형외과|クリニック|clinic/i;
+const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|美容外科|clinic/i;
 
 function key(text: string) {
   return text.normalize("NFKC").toLowerCase().replace(/[\s·:;.,-]/g, "");
@@ -55,6 +60,13 @@ function drugNames(text: string) {
   return [...new Set(text.normalize("NFKC").match(drugForm) ?? [])].slice(0, 3);
 }
 
+function confirmedDrugCode(name: string, match: DrugMatch | null | undefined) {
+  const code = match?.item_seq;
+  return match?.status === "found" && match.matched_by === "product_name"
+    && drugKey(name) === drugKey(match.name ?? "") && typeof code === "string" && /^\d{9}$/.test(code)
+    ? code : null;
+}
+
 function message(text: string, camera = false): LineMessage {
   return {
     type: "text",
@@ -66,14 +78,17 @@ function message(text: string, camera = false): LineMessage {
 function findClinics(clinics: Clinic[], input: string) {
   const normalized = key(input);
   const matches = clinics.filter((clinic) => [clinic.name, ...clinic.aliases].map(key).some((alias) => alias.length >= 4 && normalized.includes(alias)));
+  return { matches, addressed: clinicsAtAddress(matches, input) };
+}
+
+function clinicsAtAddress(matches: Clinic[], input: string) {
   const normalizeAddress = (value: string) => value.normalize("NFKC").toLowerCase().replace(/서울특별시/g, "서울");
   const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const addressText = normalizeAddress(input);
-  const addressed = matches.filter(({ address }) => {
+  return matches.filter(({ address }) => {
     const literal = [...normalizeAddress(address).replace(/\s+/g, "")].map(escape).join("\\s*");
     return new RegExp(`${literal}(?!\\d|\\s*(?:[-–—]|번길))`, "u").test(addressText);
   });
-  return { matches, addressed };
 }
 
 function clinicMessages({ matches, addressed }: ReturnType<typeof findClinics>): LineMessage[] {
@@ -123,6 +138,7 @@ type Options = {
   report?: Reporter;
   clinics: () => Promise<Clinic[]>;
   drugs: DrugLookup | null;
+  matching?: MatchingLookup | null;
 };
 
 export class AnsimAgent {
@@ -159,30 +175,50 @@ export class AnsimAgent {
     const input = photoId ? await this.options.readImage(photoId, trace) : query?.[2];
     if (!input) return { messages: [message(retry, true)], outcome: "retry" };
     const isClinicQuery = query?.[1] === "クリニック" || query?.[1] === "클리닉";
+    const names = drugNames(input);
+    const looksLikeClinic = clinicText.test(input) && !names.length;
     if (photoId || isClinicQuery) {
-      const matches = await trace.step("clinic_lookup", async () => findClinics(await this.options.clinics(), input),
+      const matches = await trace.step("clinic_lookup", async () => {
+        const local = findClinics(await this.options.clinics(), input);
+        if (local.addressed.length || !(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
+        const model = await this.options.matching?.clinic(input).catch(() => null);
+        if (!model?.candidates.length) return local;
+        return {
+          matches: model.candidates,
+          addressed: model.confirmed ? clinicsAtAddress([model.confirmed], input) : [],
+        };
+      },
         (result) => result.addressed.length === 1 ? "ok" : result.matches.length ? "partial" : "empty");
-      if (matches.matches.length || isClinicQuery || (clinicText.test(input) && !drugNames(input).length)) {
+      if (matches.matches.length || isClinicQuery || looksLikeClinic) {
         return { messages: clinicMessages(matches), outcome: matches.addressed.length === 1 ? "ok" : "retry" };
       }
     }
 
-    const names = drugNames(input);
     const drugLookup = this.options.drugs;
     if (!names.length) return { messages: [message(retry, true)], outcome: "retry" };
     if (!drugLookup) {
       trace.mark("drug_match", "unavailable");
       return { messages: [message(unavailable, true)], outcome: "unavailable" };
     }
-    const matches = await trace.step("drug_match", () => drugLookup.match(names),
+    const matches = await trace.step("drug_match", async () => {
+      const matching = this.options.matching;
+      if (!matching) return drugLookup.match(names);
+      const local = await drugLookup.match(names).catch(() => null);
+      const matches = await Promise.all(names.map(async (name) => {
+        const exact = local?.find(({ input }) => input === name);
+        if (confirmedDrugCode(name, exact)) return exact;
+        return await matching.drug(name).catch(() => null) ?? exact;
+      }));
+      if (!local && matches.every((match) => !match)) throw new Error("Drug match unavailable");
+      return matches.filter((match): match is DrugMatch => Boolean(match));
+    },
       (results) => results.some((row) => row.status === "found" && row.item_seq) ? "ok" : "empty");
     const results = await Promise.all(names.map(async (name) => {
       const match = matches.find(({ input }) => input === name);
       // The lookup can resolve a base name by ingredient. Require the complete
       // official spelling (allowing its parenthesized ingredient annotation).
-      const exact = match && drugKey(name) === drugKey(match.name ?? "");
-      if (match?.status === "found" && match.matched_by === "product_name" && exact && typeof match.item_seq === "string" && /^\d{9}$/.test(match.item_seq)) {
-        const code = match.item_seq;
+      const code = confirmedDrugCode(name, match);
+      if (code) {
         const info = await trace.step("drug_info", async () => {
           const result = await drugLookup.info(code);
           return result?.product.item_seq === code ? result : null;

@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RecordingLineGateway } from "../line-agent/line/client";
 import type { LineEvent } from "../line-agent/line/types";
 import { MemoryAgentStore } from "../line-agent/store";
-import { AnsimAgent, type DrugLookup } from "./agent";
+import { AnsimAgent, type DrugLookup, type MatchingLookup } from "./agent";
+import { chikumyeonLookup } from "./matching.server";
 import type { Event } from "./telemetry";
+
+vi.mock("server-only", () => ({}));
+afterEach(() => vi.unstubAllGlobals());
 
 const item = { name: "타이레놀정500밀리그람(아세트아미노펜)", item_seq: "202106092" };
 const clinic = {
@@ -17,7 +21,7 @@ function image(id: string, group = false): LineEvent {
     message: { type: "image", id },
   };
 }
-function setup() {
+function setup(matching?: MatchingLookup | null) {
   const names = new Map([["clinic", "例クリニック 서울 예시로 1 2층"], ["unclear", "例クリニック"], ["wrong-address", "例クリニック 서울 예시로 10"], ["sub-address", "例クリニック 서울 예시로 1-1"], ["decimal", "예시약정2.5mg"], ["medicine", "이름 홍길동 타이레놀 정 500밀리그램 아세트아미노펜"], ["ambiguous", "타이레놀정"]]);
   const readImage = vi.fn(async (id: string) => names.get(id) ?? null);
   const match = vi.fn<DrugLookup["match"]>(async ([input]) => input === "타이레놀정"
@@ -31,7 +35,7 @@ function setup() {
   const events: Event[] = [];
   const agent = new AnsimAgent({
     line, store: new MemoryAgentStore(), clock: () => "2026-11-28T00:00:00Z",
-    readImage, clinics: async () => [clinic], drugs: { match, info }, report: (event) => events.push(event),
+    readImage, clinics: async () => [clinic], drugs: { match, info }, matching, report: (event) => events.push(event),
   });
   const output = () => line.sent.map(({ message }) => message.type === "text" ? message.text : message.altText).join("\n");
   return { agent, readImage, match, info, output, line, events };
@@ -76,6 +80,47 @@ describe("찍으면 안심 LINE flow", () => {
     await agent.handleEvent(image("decimal"));
     expect(info).not.toHaveBeenCalled();
     expect(output()).toContain("제품을 특정하지 못했어요");
+  });
+
+  it("uses a model clinic match but asks for the branch when the address is absent", async () => {
+    const row = { name: "다른의원", address: "서울 다른로 13", ykiho: "ABC123" };
+    const fetchMock = vi.fn(async () => Response.json({
+      card_code: "confirm", top1: row, candidates: [row],
+      blocked: { out_of_scope: false, branch_unclear: false, short_acronym: false },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { agent, readImage, output } = setup(chikumyeonLookup("http://127.0.0.1:8101"));
+    readImage.mockResolvedValueOnce("別の医院").mockResolvedValueOnce("別の医院 서울 다른로 13");
+    await agent.handleEvent(image("model-unclear"));
+    expect(output()).toContain("지점을 확인하지 못했어요");
+    expect(output()).not.toContain("심평원 자료에서 확인");
+    await agent.handleEvent(image("model-address"));
+    expect(output()).toContain("심평원 자료에서 확인");
+    expect(output()).toContain("ykiho=ABC123");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("never requests drug details for model candidates or a different strength", async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(Response.json({ card_code: "candidates", top1: item, candidates: [item] }))
+      .mockResolvedValueOnce(Response.json({ card_code: "confirm", source: "model", top1: item, candidates: [item] }));
+    vi.stubGlobal("fetch", fetchMock);
+    const { agent, match, info, output } = setup(chikumyeonLookup("http://127.0.0.1:8101"));
+    match.mockResolvedValue([]);
+    await agent.handleEvent(image("medicine"));
+    await agent.handleEvent(image("ambiguous"));
+    expect(info).not.toHaveBeenCalled();
+    expect(output()).toContain("제품을 특정하지 못했어요");
+    expect(fetchMock.mock.calls.map(([url, options]) => [url.pathname, JSON.parse(options.body).front]))
+      .toEqual([["/drug", "타이레놀 정 500밀리그램"], ["/drug", "타이레놀정"]]);
+  });
+
+  it("keeps the catalog recovery when the model service fails", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unavailable")));
+    const { agent, output } = setup(chikumyeonLookup("http://127.0.0.1:8101"));
+    await agent.handleEvent(image("unclear"));
+    expect(output()).toContain("지점을 확인하지 못했어요");
+    expect(output()).toContain(clinic.name);
   });
 
   it("correlates only operational data and records a LINE reply failure", async () => {

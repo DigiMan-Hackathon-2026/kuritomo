@@ -3,6 +3,7 @@ import "server-only";
 import { createHmac, randomUUID } from "node:crypto";
 import { DiningAgent } from "./agent";
 import { AnsimAgent } from "../ansim/agent";
+import { chikumyeonLookup } from "../ansim/matching.server";
 import { ansimImageReader } from "../ansim/ocr.server";
 import { ansimReporter } from "../ansim/telemetry.server";
 import type { Trace } from "../ansim/telemetry";
@@ -134,6 +135,7 @@ function createRuntime(): LineAgentRuntime {
   const realLine: LineGateway = accessToken ? new LineMessagingClient(accessToken) : new RecordingLineGateway(clock);
   const clinics = clinicCatalog(process.env.ANSIM_CLINIC_CATALOG);
   const drugs = kusuriLookup(process.env.ANSIM_KUSURI_URL);
+  const matching = chikumyeonLookup(process.env.ANSIM_MATCHING_URL);
   const readPrivateImage = ansimImageReader(process.env.ANSIM_MAC_OCR_BIN);
   const report = ansimReporter(process.env.ANSIM_MONITOR_PORT, process.env.ANSIM_MONITOR_TOKEN);
   const readPrivateLineImage = async (id: string, trace: Trace) => {
@@ -148,8 +150,8 @@ function createRuntime(): LineAgentRuntime {
   };
   const runtime: LineAgentRuntime = {
     config, store, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,
-    lineEvents: new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs, report }),
-    simulatorEvents: process.env.ANSIM_SIMULATOR === "photos" ? new AnsimAgent({ line: simulatorLine, store, clock, readImage: readPrivateSimulatorImage, clinics, drugs }) : simulator,
+    lineEvents: new AnsimAgent({ line: realLine, store, clock, readImage: readPrivateLineImage, clinics, drugs, matching, report }),
+    simulatorEvents: process.env.ANSIM_SIMULATOR === "photos" ? new AnsimAgent({ line: simulatorLine, store, clock, readImage: readPrivateSimulatorImage, clinics, drugs, matching }) : simulator,
   };
   // After a booking the agent pushes "time to leave" on its own: check every 15 seconds.
   const sweepReminders = async () => {

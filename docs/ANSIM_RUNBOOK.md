@@ -25,7 +25,19 @@ clang -fmodules -framework Foundation -framework Vision scripts/ansim/vision-ocr
 
 ## 현재 데이터
 
-클리닉 시연 카탈로그는 심평원에 공개된 1개 기관의 이름과 주소를 담고 있다. 카탈로그를 교체할 때 기관별 공식 URL과 확인한 날짜를 기록하고, 외국인환자 유치 등록은 같은 지점의 공식 출처를 별도로 확인한 경우에만 채운다. 팀의 매칭 모델 파일과 검수된 일본 약 데이터가 준비되면 각각 클리닉 후보 탐색과 성분 비교에 연결한다.
+클리닉 시연 카탈로그는 심평원에 공개된 1개 기관의 이름과 주소를 담고 있다. 카탈로그를 교체할 때 기관별 공식 URL과 확인한 날짜를 기록하고, 외국인환자 유치 등록은 같은 지점의 공식 출처를 별도로 확인한 경우에만 채운다.
+
+### 팀 매칭 모델 v1.2.0
+
+같은 기기에 모델의 Python 환경을 준비한다. 팀 저장소에 접근할 수 있는 Hugging Face 계정으로 로그인한 뒤 다음 리비전을 앱 소스 밖에 받는다. 모델 README에 따라 Python 3.13 환경에 `requirements.txt`, `fastapi`, `uvicorn`을 설치한다.
+
+```sh
+hf download chikumyeon-team/chikumyeon-matching --revision c8c257d41ebb9def6f0d1ef42aa182b00bc1a3c9 --local-dir chikumyeon-matching
+cd chikumyeon-matching
+python -X utf8 -m uvicorn examples.server:app --host 127.0.0.1 --port 8101 --no-access-log
+```
+
+LINE 앱의 `.env.local`에 `ANSIM_MATCHING_URL=http://127.0.0.1:8101`을 넣고 재시작한다. 병원은 기존 카탈로그에서 주소를 확인하지 못하면 모델로 후보를 찾고, 모델 확정 결과도 사진이나 직접 입력에서 같은 지점 주소를 확인해야 공식 정보로 표시한다. 약은 기존 Kusuri 검색에서 제품명을 확인하지 못했을 때 모델로 후보를 찾는다. 약품 카드에 쓰는 공식 정보는 확인된 품목코드로 Kusuri에서 읽는다. 모델 설정을 생략하거나 호출이 실패하면 기존 조회 경로를 사용한다.
 
 ## Mac에서 모니터링
 
