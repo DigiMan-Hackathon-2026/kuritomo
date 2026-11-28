@@ -1,6 +1,6 @@
 /** kusuri-drug 응답 → LINE 일본어 텍스트 메시지. 약 이름과 성분명은 약사가 볼 수 있게 한국어를 함께 쓴다. */
 import type { messagingApi } from "@line/bot-sdk";
-import type { AskResponse, CautionKind, InfoResponse, Ingredient, PrescriptionResponse } from "./drug-client.js";
+import type { AskResponse, CautionKind, InfoResponse, Ingredient, PhotoResponse, PrescriptionResponse } from "./drug-client.js";
 
 const TEXT_LIMIT = 5000;
 const LABEL_LIMIT = 20;
@@ -121,8 +121,8 @@ export function infoMessage(res: InfoResponse): messagingApi.TextMessage[] {
   return pages(blocks, [...res.notes_ja.map((n) => `※${n}`), link].join("\n"), actions);
 }
 
-export function prescriptionMessage(res: PrescriptionResponse): messagingApi.TextMessage {
-  if (res.status === "no_drugs") return textMessage(res.message.ja);
+export function prescriptionMessage(res: PrescriptionResponse | PhotoResponse): messagingApi.TextMessage {
+  if (res.status !== "ok") return textMessage(res.message.ja);
 
   const actions: messagingApi.Action[] = [];
   const drugs = res.drugs.map((d, i) => {

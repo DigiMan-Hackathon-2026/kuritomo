@@ -103,6 +103,31 @@ describe("prescriptionMessage", () => {
   });
 });
 
+describe("photo responses", () => {
+  it("renders like a drug list and shows the message when nothing was read", () => {
+    const res = load("prescription_bag");
+    const m = prescriptionMessage({ ...res, read: [{ name: "x", strength: null }] });
+    expectSendable(m);
+    expect(parseDrugPostback(actions(m)[0]!.data)?.type).toBe("info");
+    for (const status of ["no_drugs", "read_failed"] as const) {
+      expect(prescriptionMessage({ status, message: { ja: "読めません", ko: "x" } }).text).toBe("読めません");
+    }
+  });
+
+  it("posts the image to the photo endpoint", async () => {
+    const seen: string[] = [];
+    const client = createDrugClient({
+      baseUrl: "http://example.test",
+      fetch: async (url, init) => {
+        seen.push(`${String(url)} ${String(init?.body)}`);
+        return new Response(JSON.stringify({ status: "no_drugs", message: { ja: "a", ko: "b" } }));
+      },
+    });
+    await client.photo({ image: "AAAA" });
+    expect(seen).toEqual(['http://example.test/v1/drug/photo {"image":"AAAA"}']);
+  });
+});
+
 describe("askMessage", () => {
   it("adds the source link and the AI notice", () => {
     const res = load("ask_ok");

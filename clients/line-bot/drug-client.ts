@@ -1,4 +1,4 @@
-/** kusuri-drug API 호출. 응답 타입은 이 봇에서 쓰는 필드만 적었다 (전체는 docs/prescription.md, docs/info.md, docs/rag.md). */
+/** kusuri-drug API 호출. 응답 타입은 이 봇에서 쓰는 필드만 적었다 (전체는 docs/api.md). */
 
 export interface Ingredient {
   code: string;
@@ -33,6 +33,10 @@ export interface PrescriptionDrug {
 export type PrescriptionResponse =
   | { status: "no_drugs"; message: Bilingual }
   | { status: "ok"; drugs: PrescriptionDrug[]; notes_ja: string[] };
+
+export type PhotoResponse =
+  | { status: "no_drugs" | "read_failed"; message: Bilingual }
+  | { status: "ok"; read: { name: string; strength: string | null }[]; drugs: PrescriptionDrug[]; notes_ja: string[] };
 
 export type AskResponse =
   | { status: "no_document"; message: Bilingual }
@@ -98,6 +102,11 @@ export interface PrescriptionInput {
   text?: string;
 }
 
+export interface PhotoInput {
+  /** 사진 파일의 base64 (JPEG, PNG, WEBP, 10MB 이하) */
+  image: string;
+}
+
 export interface AskInput {
   question: string;
   item_seq?: string;
@@ -147,6 +156,8 @@ export function createDrugClient(options: DrugClientOptions = {}) {
   return {
     info: (input: InfoInput) => post<InfoResponse>("/v1/drug/info", input),
     prescription: (input: PrescriptionInput) => post<PrescriptionResponse>("/v1/drug/prescription", input),
+    /** 응답은 prescription과 같은 모양이라 prescriptionMessage에 그대로 넘길 수 있다. */
+    photo: (input: PhotoInput) => post<PhotoResponse>("/v1/drug/photo", input),
     ask: (input: AskInput) => post<AskResponse>("/v1/drug/ask", input),
   };
 }

@@ -3,7 +3,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from app import info as info_service
-from app import prescription
+from app import photo, prescription
 from app.data import kr
 from app.rag import service as rag_service
 
@@ -22,8 +22,21 @@ class PrescriptionIn(BaseModel):
 
 @app.post("/v1/drug/prescription")
 def analyze_prescription(body: PrescriptionIn):
-    """약 이름 목록 → 성분과 품목. 명세는 docs/prescription.md"""
+    """약 이름 목록 → 성분과 품목. 명세는 docs/api.md"""
     return prescription.analyze(body.drugs, body.text)
+
+
+class PhotoIn(BaseModel):
+    image: str = Field(min_length=1, max_length=14_000_000)   # 사진 파일의 base64 (JPEG, PNG, WEBP, 10MB 이하)
+
+
+@app.post("/v1/drug/photo")
+def analyze_photo(body: PhotoIn):
+    """약 사진 → 약 이름 → 성분과 품목. 명세는 docs/api.md"""
+    try:
+        return photo.analyze(body.image)
+    except photo.BadImage as e:
+        raise HTTPException(422, str(e))
 
 
 class InfoIn(BaseModel):
@@ -33,7 +46,7 @@ class InfoIn(BaseModel):
 
 @app.post("/v1/drug/info")
 def info(body: InfoIn):
-    """한국 약 → 성분·효능·주의사항 (일본어). 명세는 docs/info.md"""
+    """한국 약 → 성분·효능·주의사항 (일본어). 명세는 docs/api.md"""
     return info_service.info(body.item_seq, body.name)
 
 
@@ -45,7 +58,7 @@ class AskIn(BaseModel):
 
 @app.post("/v1/drug/ask")
 def ask(body: AskIn):
-    """한국 약에 대한 질문 → 식약처 허가문서 검색 + 답변. 명세는 docs/rag.md"""
+    """한국 약에 대한 질문 → 식약처 허가문서 검색 + 답변. 명세는 docs/api.md"""
     try:
         return rag_service.ask(body.question, body.item_seq, body.name)
     except ImportError:
