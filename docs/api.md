@@ -19,7 +19,7 @@
 
 ## 어떤 것을 부르나
 
-지금의 연동은 LINE 모듈이 사진에서 약 이름을 읽어 `/prescription` → `/info` 순서로 부릅니다. `/photo`는 사진을 읽지 않는 호출자를 위한 선택 기능입니다.
+LINE 모듈은 약 포장 사진을 `/photo`로 보내거나(설정 시), 직접 읽은 이름을 `/prescription`으로 보낸 뒤 `/info`를 부릅니다. (2026-11-28 기준 `line-agent`의 제한 시간: `/photo` 25초, `/info` 20초, `/prescription` 5초)
 
 | 가진 것 | 엔드포인트 | 다음 |
 | --- | --- | --- |
@@ -37,7 +37,7 @@
 
 ---
 
-## 1. `POST /v1/drug/photo` (선택)
+## 1. `POST /v1/drug/photo`
 
 요청
 

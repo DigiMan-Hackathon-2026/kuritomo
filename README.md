@@ -23,7 +23,7 @@ flowchart LR
 | LINE 모듈 | 사진·메시지 받기, 사진에서 약 이름 읽기, 매칭 모델 호출, 답장, 대화 상태 보관 |
 | kusuri | 약 이름으로 어떤 약인지 확인, 성분·효능·주의사항, 추가 질문 답변 |
 
-LINE 모듈이 사진을 읽지 않는 구성이라면 kusuri의 `/v1/drug/photo`에 사진을 보낼 수 있습니다 (선택).
+LINE 모듈은 설정(`ANSIM_KUSURI_OCR=on`)에 따라 사용자가 약 포장 사진을 고른 경우 `/v1/drug/photo`로 사진을 보냅니다. 인식에 실패하면 LINE 모듈이 직접 읽어 `/v1/drug/prescription`을 부릅니다.
 
 ---
 
@@ -37,8 +37,12 @@ sequenceDiagram
     participant ML as 매칭 모델
 
     U->>L: 약 사진
-    Note over L: 사진에서 약 이름 읽기
-    L->>K: POST /v1/drug/prescription {drugs}
+    alt 약 포장 사진을 고른 경우 (설정 시)
+        L->>K: POST /v1/drug/photo {image}
+    else 그 밖
+        Note over L: 사진에서 약 이름 읽기
+        L->>K: POST /v1/drug/prescription {drugs}
+    end
     K-->>L: drugs[] (성분, item_seq 또는 후보)
     opt 제품이 확정되지 않음
         L->>ML: 약 이름
@@ -60,10 +64,10 @@ sequenceDiagram
 | `POST /v1/drug/prescription` | `drugs` (이름 목록) | 약마다 성분과 `item_seq` | 5초 | 사용 |
 | `POST /v1/drug/info` | `item_seq` 또는 `name` | 성분, 효능, 주의사항 | 30초 이상 | 사용 |
 | `POST /v1/drug/ask` | `question`, `item_seq` | 답변, 근거 원문 | 60초 | 제공 |
-| `POST /v1/drug/photo` | `image` (base64) | 읽은 이름, 약마다 성분과 `item_seq` | 30초 | 선택 |
+| `POST /v1/drug/photo` | `image` (base64) | 읽은 이름, 약마다 성분과 `item_seq` | 30초 | 사용 (설정 시) |
 | `GET /health` | - | 서버 상태 | - | - |
 
-"사용"은 2026-11-28 기준 LINE 모듈(`line-agent`)이 호출하는 API입니다.
+"사용"은 2026-11-28 22시 기준 LINE 모듈(`line-agent`)의 코드가 호출하는 API입니다.
 
 지켜야 할 약속
 
@@ -112,7 +116,7 @@ const message = prescriptionMessage(res);
 | 성분 | 식약처 데이터 + 성분 사전 | 없음 |
 | 효능·주의사항 | 허가문서의 정해진 항목을 번역 | 번역 (Gemini) |
 | 추가 질문 | 그 약의 허가문서를 벡터 검색해 답변 (RAG) | 검색 (임베딩), 답변 (Gemini) |
-| 사진 읽기 (선택) | `/photo`로 받은 사진에서 약 이름과 함량 읽기 | Gemini |
+| 사진 읽기 | `/photo`로 받은 사진에서 약 이름과 함량 읽기 | Gemini |
 
 처리 상세, 시험 결과, 데이터 갱신은 [docs/internals.md](docs/internals.md)에 있습니다.
 
@@ -121,7 +125,7 @@ const message = prescriptionMessage(res);
 ## 개인정보
 
 - 설명서 내용, 질문과 문서 발췌는 Google Gemini API로 전송됩니다.
-- `/photo`를 쓰면 사진도 Gemini API로 전송됩니다. 서버에 저장하지 않고 로그에 남기지 않습니다.
+- `/photo`로 받은 사진은 Gemini API로 전송됩니다. 서버에 저장하지 않고 로그에 남기지 않습니다.
 - 약봉투의 이름과 생년월일은 가리고 찍도록 안내합니다.
 
 ---
@@ -131,7 +135,7 @@ const message = prescriptionMessage(res);
 ```text
 ├── app/
 │   ├── main.py              # API 엔드포인트
-│   ├── photo.py             # 약 사진 읽기 (선택)
+│   ├── photo.py             # 약 사진 읽기
 │   ├── prescription.py      # 약 이름 → 성분, 품목 확인
 │   ├── info.py              # 약 안내
 │   ├── permit.py            # 식약처 허가문서 받기
