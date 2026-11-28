@@ -131,6 +131,17 @@ describe("찍으면 안심 LINE flow", () => {
     expect(output()).toContain("심평원 자료에서 확인");
   });
 
+  it("routes spaced and mistyped clinic names in information and visit requests", async () => {
+    const hongdae = { ...clinic, name: "홍대아이디의원", address: "서울 마포구 양화로 140" };
+    const lookup = vi.fn(async () => ({ candidates: [hongdae], confirmed: hongdae }));
+    const { agent, output } = setup(null, lookup);
+    await agent.handleEvent(textEvent("spaced-clinic", "홍대아이디 의원 정보"));
+    await agent.handleEvent(textEvent("mistyped-clinic", "홍대아이디ㅣ 의원 가고싶어"));
+    expect(lookup.mock.calls).toEqual([["홍대아이디 의원"], ["홍대아이디ᅵ 의원"]]);
+    expect(output().match(/홍대아이디의원/g)).toHaveLength(2);
+    expect(output()).not.toContain("심평원 자료에서 확인");
+  });
+
   it("looks up the product in a natural-language question and leaves unrelated text in help", async () => {
     const { agent, match, info, output } = setup();
     await agent.handleEvent(textEvent("natural-drug-ko", "타이레놀정 500mg 성분이 뭐야?"));
