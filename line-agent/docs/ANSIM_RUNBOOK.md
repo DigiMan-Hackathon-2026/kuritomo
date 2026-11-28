@@ -1,0 +1,88 @@
+# 찍으면 안심 실기기 테스트
+
+작성일 2026-11-28 · 상태 시연용
+
+LINE 1:1 채팅에서 클리닉 광고와 한국 약 포장 정보를 확인한다. 공식 LINE 웹훅은 클리닉과 약 사진을 처리한다. 전용 테스트 채널을 쓰면 시연 채널을 건드리지 않고 리허설할 수 있다.
+
+## 실행
+
+1. 팀 [kusuri](https://github.com/DigiMan-Hackathon-2026/kusuri)를 실행한다. FastAPI를 LINE 앱에서만 접근 가능한 주소에 띄운다.
+2. LINE 앱에 `ANSIM_KUSURI_URL=http://127.0.0.1:8100`, `ANSIM_CLINIC_CATALOG=data/ansim/clinics.demo.json`을 설정한다.
+3. 전용 LINE 채널에서 테스트하거나, `ANSIM_SIMULATOR=photos`로 실행하고 로컬의 `/dev/line-agent`에 사진을 보낸다. 기본 시뮬레이터는 KAT 통화 리허설을 제공한다.
+4. Mac에서는 Apple Vision을 먼저 쓰도록 아래 명령으로 빌드하고 `ANSIM_MAC_OCR_BIN`에 실행 파일의 절대 경로를 설정한다. Tesseract를 쓰는 환경에서는 최초 실행 시 한국어·일본어 언어 데이터를 내려받으므로 시연 전에 샘플을 한 장 보내 준비한다.
+
+```sh
+clang -fmodules -framework Foundation -framework Vision scripts/ansim/vision-ocr.m -o /tmp/ansim-vision-ocr
+```
+
+## 확인 시나리오
+
+텍스트로는 `홍대아이디의원 주소 알려줘` 또는 `타이레놀정 500mg 성분이 뭐야?`처럼 이름을 포함해 물을 수 있다. 조회 명령어는 한국어 `!클리닉`·`!약`, 일본어 `!クリニック`·`!薬`이다.
+
+- 클리닉명과 주소를 읽을 수 있는 테스트 이미지 또는 `!클리닉 데이뷰의원 서울 강남구 강남대로 494`를 보낸다. 심평원 자료 링크와 접수처 질문이 온다. 이름만 보내면 지점 확인을 위해 주소를 요청한다.
+- 같은 채팅에 개인정보가 없는 한국 약 포장 테스트 사진을 보낸다. 함량이 보이지 않아도 읽힌 약 이름을 한 메시지에 최대 10개 표시하고, 이어서 식약처의 의약품안전나라 검색 링크를 안내한다. 잘린 이름과 이어지는 품목명이 하나로 좁혀지면 이름 후보로 표시한다.
+- `!약 타이레놀정500mg`처럼 이름과 함량을 입력하면 제품을 확인해 공식 정보와 약사에게 보여줄 질문을 제공한다. 성분 분량은 기준 단위를 확인했을 때만 표시한다.
+- Kusuri에 일본어 번역이나 허가문서가 없으면 한국어 원문 또는 식약처 링크를 제공한다.
+- 사진과 OCR 전문은 로컬 메모리에서 처리하고, Kusuri에 추출한 한국 약 이름만 보낸다. 확인용 이미지는 합성 샘플 또는 개인정보를 가린 샘플을 쓴다.
+
+## 현재 데이터
+
+클리닉 시연 카탈로그는 심평원에 공개된 1개 기관의 이름과 주소를 담고 있다. 카탈로그를 교체할 때 기관별 공식 URL과 확인한 날짜를 기록하고, 외국인환자 유치 등록은 같은 지점의 공식 출처를 별도로 확인한 경우에만 채운다.
+
+### 팀 매칭 모델 v1.2.1
+
+같은 기기에 모델의 Python 환경을 준비한다. 팀 저장소에 접근할 수 있는 Hugging Face 계정으로 로그인한 뒤 다음 리비전을 앱 소스 밖에 받는다. 모델 README에 따라 Python 3.13 환경에 `requirements.txt`, `fastapi`, `uvicorn`을 설치한다.
+
+```sh
+hf download chikumyeon-team/chikumyeon-matching --revision 272c0a1905d2b4d22519f5ec9eba1d8931eaf8b5 --local-dir chikumyeon-matching
+cd chikumyeon-matching
+python -X utf8 -m uvicorn examples.server:app --host 127.0.0.1 --port 8101 --no-access-log
+```
+
+LINE 앱의 `.env.local`에 `ANSIM_MATCHING_URL=http://127.0.0.1:8101`을 넣고 재시작한다. 병원은 기존 카탈로그에서 주소를 확인하지 못하면 모델로 후보를 찾고, 모델 확정 결과도 사진이나 직접 입력에서 같은 지점 주소를 확인해야 공식 정보로 표시한다. 약은 기존 Kusuri 검색에서 제품명을 확인하지 못했을 때 모델로 후보를 찾는다. 약품 카드에 쓰는 공식 정보는 확인된 품목코드로 Kusuri에서 읽는다. 모델 설정을 생략하거나 호출이 실패하면 기존 조회 경로를 사용한다.
+
+### 클리닉 모듈과 로컬 통합 확인
+
+[kurinikku](https://github.com/DigiMan-Hackathon-2026/kurinikku) README에 따라 SQLite 명단을 생성한다. 모델 서버를 같이 쓸 때는 Kurinikku에 `CLINIC_ML_URL=http://127.0.0.1:8101`을 설정한다. LINE 앱에서 OCR을 수행하므로 Kurinikku는 글자 인식기를 끄고 실행할 수 있다.
+
+```sh
+uv run python -c "from kurinikku.api import create_app; from kurinikku.service import ClinicService; import uvicorn; uvicorn.run(create_app(ClinicService.from_env(with_reader=False)), host='127.0.0.1', port=8000, access_log=False)"
+```
+
+LINE 앱에 `ANSIM_KURINIKKU_URL=http://127.0.0.1:8000`을 설정한다. Kurinikku에 `CLINIC_API_TOKEN`을 설정했다면 같은 값을 LINE 앱의 `ANSIM_KURINIKKU_TOKEN`에 넣는다. 로컬 카탈로그에서 주소가 일치하는 지점 한 곳이 확인되면 즉시 정보를 보여 준다. 그 외에는 OCR 텍스트를 Kurinikku의 `/v1/clinic/identify-reading`으로 보내고, 지점 주소를 확인한 뒤 한·일 정보 카드를 보여 준다. Kurinikku 호출이 실패하면 매칭 모델 또는 로컬 후보로 이어진다. 대시보드에는 Kurinikku와 매칭 모델의 소요 시간·오류가 각각 표시된다. 같은 채팅의 약품 이름 확인과 공식 정보 조회는 Kusuri의 `/v1/drug/prescription`과 `/v1/drug/info`를 그대로 사용한다.
+
+### 팀 사진 인식 경로
+
+- 클리닉 사진을 Kurinikku Vision으로 읽으려면 Kurinikku에서 OpenRouter 또는 Gemini를 설정하고, 글자 인식기를 켠 기본 서버 `uvicorn kurinikku.api:app --host 127.0.0.1 --port 8000`을 실행한다. LINE 앱에는 `ANSIM_CLINIC_VISION=on`을 설정한다.
+- 약 포장 사진을 Kusuri OCR로 읽으려면 Kusuri에 `GEMINI_API_KEY`를 설정하고 최신 서버를 실행한다. LINE 앱에는 `ANSIM_KUSURI_OCR=on`을 설정한다.
+- LINE 1:1 또는 로컬 사진 시뮬레이터에서 도움말을 연다. `광고 사진` 또는 `약 포장 사진`을 고르고, 외부 AI 안내를 본 뒤 2분 안에 합성 사진 한 장을 보낸다. 버튼 선택은 사진 한 장에만 적용된다. 약 사진은 개인 정보가 없는 포장 이미지를 사용한다.
+- 광고 사진은 Kurinikku의 `/v1/clinic/identify-image`에만 보낸다. 후보를 받은 뒤 주소 확인을 요청한다. 약 사진은 Kusuri의 `/v1/drug/photo`로 보내 읽힌 약 이름을 보여 준다. 공식 정보 카드 조회는 별도의 텍스트 요청으로 처리한다.
+- 사진 유형을 선택하지 않았거나 팀 인식 서버가 실패 또는 빈 결과를 반환하면 기존 로컬 OCR로 처리한다.
+
+### Gemini 모델 비교와 유지 결정
+
+Kurinikku와 Kusuri의 로컬 설정은 `GEMINI_MODEL=gemini-3.5-flash-lite`로 유지한다. 클리닉 Gemini 요청 제한은 두 모델 모두 18초로 적용했다. Windows 로컬 시뮬레이터에서 같은 합성 광고 사진과 약 포장 사진을 모델별로 한 번씩 보냈다.
+
+아래 표의 약품 성분 카드는 모델 비교 당시의 사진 응답 형식이다.
+
+| 모델 | 합성 사진 | 인식 결과 | 로컬 OCR 폴백 | 시뮬레이터 응답 |
+| --- | --- | --- | --- | --- |
+| Gemini 3.5 Flash-Lite | 클리닉 광고 | 홍대아이디의원 인식 후 지점 확인 안내 | 없음 | 1.43초 |
+| Gemini 3.5 Flash-Lite | 약 포장 | 타이레놀정500밀리그람 인식 후 성분 카드 | 없음 | 2.03초 |
+| Gemini 3.8 Flash | 클리닉 광고 | Gemini `503` 후 로컬 OCR로 지점 확인 안내 | 사용 | 5.00초 |
+| Gemini 3.8 Flash | 약 포장 | Gemini `503` 후 로컬 OCR로 성분 카드 | 사용 | 16.88초 |
+
+응답 시간은 사진 전송부터 시뮬레이터에 결과가 표시되기까지다. 3.8 Flash에서 두 요청 모두 인식 결과를 받지 못해 모델 간 정확도는 비교할 수 없었다. 이번 두 건을 폴백 없이 처리한 3.5 Flash-Lite 설정을 유지한다.
+
+실제 Gemini 연동은 로컬 시뮬레이터에서 확인했다. **실제 LINE 채팅 테스트는 보류다.**
+
+## Mac에서 모니터링
+
+
+앱과 모니터에 같은 `ANSIM_MONITOR_PORT`와 32자 이상의 무작위 `ANSIM_MONITOR_TOKEN`을 설정한다. 설정 파일은 로컬에 둔다. 모니터에 앱의 로컬 주소(`ANSIM_MONITOR_APP_URL`), Funnel 공개 주소(`ANSIM_MONITOR_FUNNEL_URL`), `ANSIM_KUSURI_URL`을 설정한다. 로컬·공개 웹훅은 `LINE_CHANNEL_SECRET`으로 서명한 빈 이벤트를, `LINE_CHANNEL_ACCESS_TOKEN`이 있으면 공식 LINE 웹훅 테스트를 사용한다.
+
+```sh
+node --env-file=.env.local scripts/ansim/monitor.mjs
+```
+
+브라우저에서 `http://127.0.0.1:13124/`를 연다. LINE 요청 로그에는 무작위 요청 ID, 처리 단계, 분류된 결과, 소요 시간만 남는다. 모니터는 최근 1시간의 최대 1,000개 단계 이벤트를 메모리에 표시한다. 2회 연속 점검 실패는 화면과 모니터 콘솔에서 알린다. Mac이 꺼진 동안의 외부 감시는 별도로 실행해야 한다.

@@ -1,0 +1,382 @@
+import type { LineGateway } from "../line-agent/line/client";
+import type { LineEvent, LineMessage } from "../line-agent/line/types";
+import type { AgentStore } from "../line-agent/store";
+import { Trace, type Outcome, type Reporter } from "./telemetry";
+
+type ClinicReference = { url: string; checkedAt: string };
+export type Clinic = {
+  name: string;
+  address: string;
+  aliases: string[];
+  opening: ClinicReference;
+  foreignRegistration?: ClinicReference;
+};
+
+type DrugCandidate = { name: string; item_seq: string };
+export type DrugMatch = { input: string; status: string; name?: string; item_seq?: string | null; matched_by?: string; candidate_items?: DrugCandidate[] };
+export type DrugPhotoReading = { name: string; candidates?: string[] };
+type Caution = { title: string; items: string[] };
+type DrugInfo = {
+  status: "ok" | "no_document";
+  product: DrugCandidate;
+  ingredients: { code?: string; ko: string; ja: string }[];
+  amounts?: Record<string, string> | null;
+  per?: string | null;
+  per_ja?: string | null;
+  unrecognized_ingredients?: string[];
+  efficacy?: string[] | null;
+  cautions?: Caution[] | null;
+  source?: { efficacy: string[]; cautions: Caution[] };
+};
+
+export interface DrugLookup {
+  match(names: string[]): Promise<DrugMatch[]>;
+  info(code: string): Promise<DrugInfo | null>;
+  photo?(image: Buffer): Promise<DrugPhotoReading[]>;
+}
+
+export const MAX_DRUG_PHOTO_NAMES = 10;
+
+type ClinicCandidate = Pick<Clinic, "name" | "address">;
+export type ClinicLookup = (text: string) => Promise<{ candidates: ClinicCandidate[]; confirmed: Clinic | null }>;
+
+export interface MatchingLookup {
+  clinic: ClinicLookup;
+  drug(name: string): Promise<DrugMatch | null>;
+}
+
+const photoHelp = "クリニックの広告や薬の箱の写真を送ってください。薬の写真では、読み取った薬の名前をお伝えします。個人情報は隠してください。\nクリニック名を添えて住所を聞いたり、箱に書かれた薬の名前と規格を添えて成分を聞いたりできます。\n\n클리닉 광고나 약 포장 사진을 보내 주세요. 약 사진에서는 읽은 약 이름을 알려드려요. 개인정보는 가려 주세요.\n클리닉 이름과 함께 주소를 묻거나, 포장에 적힌 약 이름과 함량으로 성분을 물어볼 수 있어요.";
+const photoActions = {
+  clinic: { label: "広告の写真 · 광고 사진", text: "クリニック広告の写真を確認 · 클리닉 광고 사진 확인" },
+  drug: { label: "薬の箱の写真 · 약 포장 사진", text: "薬の箱の写真を確認 · 약 포장 사진 확인" },
+};
+type PhotoKind = keyof typeof photoActions;
+type Answer = { messages: LineMessage[]; outcome: Outcome };
+const photoNotice = {
+  clinic: "広告の写真を1枚送ってください。画像は外部AIで読み取ります。個人情報が写っている部分は隠してください。\n광고 사진 한 장을 보내 주세요. 외부 AI가 사진을 읽어요. 개인정보가 보이는 부분은 가려 주세요.",
+  drug: "薬の名前が見える写真を1枚送ってください。画像はGeminiで読み取ります。処方箋や個人情報が写った写真は送らないでください。\n약 이름이 보이는 사진 한 장을 보내 주세요. Gemini가 사진을 읽어요. 처방전이나 개인정보가 보이는 사진은 보내지 마세요.",
+};
+const retry = "名前・支店名、または薬の名前が見える写真をもう一度送ってください。\n이름과 지점명 또는 약 이름이 보이는 사진을 다시 보내 주세요.";
+const drugPhotoRetry = "薬の名前を読み取れませんでした。名前がはっきり見える写真を送ってください。\n약 이름을 읽지 못했어요. 이름이 잘 보이도록 다시 찍어 주세요.";
+const drugPhotoSource = "公的な情報源 · 공식 출처\n\n韓国の食品医薬品安全処（MFDS）の公式サイトで製品名を検索すると、成分や承認情報を確認できます。\n식품의약품안전처의 공식 사이트 ‘의약품안전나라’에서 제품명으로 검색하면 성분과 허가 정보를 확인할 수 있어요.\n\nhttps://nedrug.mfds.go.kr/searchDrug";
+const drugRetry = "公式情報を調べるには、箱に書かれた名前と規格を「!薬 名前 規格」の形で送ってください。\n공식 정보를 조회하려면 포장에 적힌 이름과 함량을 ‘!약 이름 함량’ 형식으로 보내 주세요.";
+const unavailable = "公式情報を読み込めませんでした。少し待ってからもう一度お試しください。\n공식 정보를 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.";
+const drugForm = /[가-힣]{2,}\s*(?:서방정|장용정|캡슐|캅셀|시럽|연고|크림|현탁액|과립|정)(?:\s*\d+(?:\.\d+)?\s*(?:밀리그램|밀리그람|mg|mcg|ml|밀리리터|g|그램|그람|%))?/giu;
+const strengthLabel = /\d+(?:[.,]\d+)?\s*(?:마이크로그램|마이크로그람|밀리그램|밀리그람|밀리리터|밀리(?![가-힣])|그램|그람|국제단위|mcg|[μµ]g|mg|ml|iu|g|l|%)(?![a-z])/giu;
+const drugNameEnding = /(?:정|캡슐|캅셀|시럽|연고|크림|액|과립|산|패치|주|겔|스프레이)$/u;
+const clinicText = /의원|클리닉|피부과|성형외과|クリニック|医院|皮膚科|整形外科|美容外科|clinic/i;
+const clinicNameInText = /(?:^|[\s、,「『(["'])([\p{L}\p{N}・-]{1,48}\s?(?:의원|병원|클리닉|피부과|성형외과|クリニック|医院|病院|皮膚科|整形外科|美容外科))(?=$|[\s,.?!。、！？」』)\]"']|[은는이가의はがのをに]|って)/u;
+const clinicQuestion = /주소|위치|어디|어딨|지점|정보|통역|환불|가격|비용|가고\s*싶|방문|住所|場所|どこ|支店|情報|通訳|返金|料金|行きたい|来院/u;
+const roadAddress = /[가-힣\d]+(?:대로|번길|로|길)\s*\d/u;
+const drugQuestion = /성분|함량|효능|주의사항|부작용|복용|成分|含量|規格|効能|注意事項|副作用|服用/u;
+
+type TextLookup = { kind: "clinic"; input: string; clinicName?: string } | { kind: "drug"; input: string };
+
+function key(text: string) {
+  return text.normalize("NFKC").toLowerCase().replace(/[\s·:;.,-]/g, "");
+}
+
+function drugKey(name: string) {
+  return name.normalize("NFKC").toLowerCase()
+    .replace(/\s*\([^()]*\)\s*$/u, "")
+    .replace(/밀리그램|밀리그람/g, "mg")
+    .replace(/\s+/g, "");
+}
+
+function drugNames(text: string, limit = 3) {
+  return [...new Set(text.normalize("NFKC").match(drugForm) ?? [])].slice(0, limit);
+}
+
+function photoDrugName(reading: string): string {
+  // The label can stop midway through a parenthesized ingredient or package count.
+  return reading.normalize("NFKC")
+    .split(/[\[(]/u, 1)[0]
+    .replace(strengthLabel, " ")
+    .replace(/(?<=\s)\/(?=\s|$)/gu, "")
+    .replace(/[\s_]\d+\s*(?:정|캡슐|포|개)\s*$/u, "")
+    .replace(/\s+/gu, " ")
+    .replace(/^[\s*·・!_]+|[\s_/.,:;*·・]+$/gu, "");
+}
+
+function photoDrugCompletion(name: string, candidates: string[]): string | undefined {
+  const identity = key(name);
+  if (identity.length < 4 || drugNameEnding.test(name)) return undefined;
+  const related = new Map(candidates.map(photoDrugName).map((candidate) => [key(candidate), candidate]));
+  const continuations = [...related].filter(([candidate]) => candidate.startsWith(identity));
+  if (continuations.length !== 1 || continuations[0][0] === identity) return undefined;
+  return continuations[0][1];
+}
+
+function drugPhotoAnswer(readings: DrugPhotoReading[]): Answer {
+  const names = new Map<string, { name: string; candidate: boolean }>();
+  for (const reading of readings) {
+    const readName = photoDrugName(reading.name);
+    if (!/\p{L}/u.test(readName)) continue;
+    const completion = photoDrugCompletion(readName, reading.candidates ?? []);
+    const name = completion ?? readName;
+    const identity = key(name);
+    if (!names.has(identity) || !completion) names.set(identity, { name, candidate: Boolean(completion) });
+  }
+  if (!names.size) return { messages: [message(drugPhotoRetry, true)], outcome: "retry" };
+  const list = [...names.values()].slice(0, MAX_DRUG_PHOTO_NAMES)
+    .map(({ name, candidate }) => `・${name}${candidate ? "（候補 · 이름 후보）" : ""}`).join("\n");
+  return {
+    messages: [
+      message(`写真から読み取った薬の名前 · 사진에서 읽은 약 이름\n\n${list}\n\nパッケージに書かれた名前と見比べてください。\n포장에 적힌 이름과 비교해 주세요.`),
+      message(drugPhotoSource),
+    ],
+    outcome: "ok",
+  };
+}
+
+function textLookup(text: string): TextLookup | null {
+  const command = /^[!！]?(薬|약|クリニック|클리닉)\s+(.+)$/u.exec(text);
+  if (command) {
+    const [, prefix, input] = command;
+    return { kind: prefix === "クリニック" || prefix === "클리닉" ? "clinic" : "drug", input };
+  }
+  if (/^[!！]/u.test(text)) return null;
+  const input = text.normalize("NFKC");
+  const clinicName = clinicNameInText.exec(input)?.[1];
+  if (clinicName && (clinicQuestion.test(input) || roadAddress.test(input) || input === clinicName)) {
+    return { kind: "clinic", input, clinicName };
+  }
+  const names = drugNames(input);
+  if (names.length && (drugQuestion.test(input) || names.some((name) => /\d/u.test(name)))) {
+    return { kind: "drug", input: names.join(" ") };
+  }
+  return null;
+}
+
+function confirmedDrugCode(name: string, match: DrugMatch | null | undefined) {
+  const code = match?.item_seq;
+  return match?.status === "found" && match.matched_by === "product_name"
+    && drugKey(name) === drugKey(match.name ?? "") && typeof code === "string" && /^\d{9}$/.test(code)
+    ? code : null;
+}
+
+function message(text: string, camera = false): LineMessage {
+  return {
+    type: "text",
+    text,
+    ...(camera ? { quickReply: { items: [{ type: "action", action: { type: "cameraRoll", label: "写真を送る · 사진 보내기" } }] } } : {}),
+  };
+}
+
+function findClinics(clinics: Clinic[], input: string) {
+  const normalized = key(input);
+  const matches = clinics.filter((clinic) => [clinic.name, ...clinic.aliases].map(key).some((alias) => alias.length >= 4 && normalized.includes(alias)));
+  return { matches, addressed: clinicsAtAddress(matches, input) };
+}
+
+function clinicsAtAddress(matches: Clinic[], input: string) {
+  const normalizeAddress = (value: string) => value.normalize("NFKC").toLowerCase().replace(/서울특별시/g, "서울");
+  const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const addressText = normalizeAddress(input);
+  return matches.filter(({ address }) => {
+    const literal = [...normalizeAddress(address).replace(/\s+/g, "")].map(escape).join("\\s*");
+    return new RegExp(`${literal}(?!\\d|\\s*(?:[-–—]|번길))`, "u").test(addressText);
+  });
+}
+
+function clinicMessages({ matches, addressed }: { matches: ClinicCandidate[]; addressed: Clinic[] }): LineMessage[] {
+  if (!matches.length) return [message("照合できる資料が見つかりませんでした。\n일치하는 기관 자료를 찾지 못했어요.\n\n" + retry, true)];
+  if (addressed.length !== 1) {
+    const candidates = matches.slice(0, 4).map(({ name, address }) => `・${name} · ${address}`).join("\n");
+    return [message(`支店を特定できませんでした。名前と住所の見える写真を送るか、「!クリニック 名前 住所」の形で送ってください。\n지점을 확인하지 못했어요. 이름과 주소가 보이는 사진을 보내거나, ‘!클리닉 이름 주소’ 형식으로 보내 주세요.\n\n${candidates}`, true)];
+  }
+  const [{ name, address, opening, foreignRegistration }] = addressed;
+  const registration = foreignRegistration
+    ? `外国人患者誘致機関リストで確認 · 외국인환자 유치기관 목록에서 확인 (${foreignRegistration.checkedAt})\n${foreignRegistration.url}`
+    : "外国人患者誘致機関の登録は確認できませんでした。\n외국인환자 유치기관 등록 여부는 확인하지 못했어요.";
+  return [
+    message(`クリニックの公的情報 · 클리닉 공식 정보\n${name}\n${address}\n\n審査評価院の資料で確認 · 심평원 자료에서 확인 (${opening.checkedAt})\n${opening.url}\n\n${registration}\n\n料金・通訳・施術の品質は資料からは確認できません。\n총액·통역·시술 품질은 자료에서 확인할 수 없어요.`),
+    message("受付に見せる質問 · 접수처에 보여줄 질문\n\n1. 부가세를 포함한 총액은 얼마인가요?\n税込みの総額はいくらですか？\n2. 일본어 통역을 이용할 수 있나요?\n日本語の通訳は利用できますか？\n3. 취소·환불 조건은 어떻게 되나요?\nキャンセル・返金の条件は何ですか？\n4. 시술 뒤 이상이 생기면 어디로 연락하나요?\n施術後に異変があった場合はどこに連絡すればよいですか？\n\n薬を受け取ったら、その写真を送れます。\n약을 받았다면 포장 사진을 보내 주세요.", true),
+  ];
+}
+
+function drugMessage(info: DrugInfo): LineMessage {
+  const { product } = info;
+  const url = `https://nedrug.mfds.go.kr/pbp/CCBBB01/getItemDetail?itemSeq=${product.item_seq}`;
+  const ingredients = info.ingredients.map(({ code, ja, ko }) => {
+    const amount = code && info.per ? info.amounts?.[code] : null;
+    const name = ja === ko ? ko : `${ja}（${ko}）`;
+    return `・${name}${amount ? ` ${amount}` : ""}`;
+  }).join("\n");
+  const basis = info.per && info.ingredients.some(({ code }) => code && info.amounts?.[code])
+    ? `\n表示の基準 · 표시 기준: ${info.per_ja ? `${info.per_ja} / ` : ""}${info.per}\n1回の服用量ではありません。 · 1회 복용량이 아니에요.` : "";
+  const safeIngredients = ingredients.length <= 750 && ingredients ? ingredients : "成分は公式資料をご確認ください。\n성분은 공식 자료를 확인해 주세요.";
+  const gaps = info.unrecognized_ingredients?.length ? "\n一部の成分を確認できませんでした。\n일부 성분은 확인하지 못했어요." : "";
+  const excerpt = (efficacy: string[], cautions: Caution[]) => [
+    efficacy.join("\n"), ...cautions.map(({ title, items }) => `${title}\n${items.join("\n")}`),
+  ].filter(Boolean).join("\n\n");
+  const ja = info.efficacy && info.cautions ? excerpt(info.efficacy, info.cautions) : "";
+  const ko = info.source ? excerpt(info.source.efficacy, info.source.cautions) : "";
+  const official = ko && ja.length + ko.length <= 2800
+    ? `${ja ? `日本語訳\n${ja}\n\n` : "日本語訳を表示できませんでした。\n일본어 번역을 표시하지 못했어요.\n\n"}韓国語原文 · 한국어 원문\n${ko}`
+    : "効能・注意事項は公式の添付文書でご確認ください。\n효능·주의사항은 공식 허가문서에서 확인해 주세요.";
+  return message(`医薬品の公式情報 · 의약품 공식 정보\n${product.name}\n\n成分 · 성분\n${safeIngredients}${safeIngredients === ingredients ? basis : ""}${gaps}\n\n${official}\n\n出典 · 출처 (식약처)\n${url}`);
+}
+
+type Options = {
+  line: LineGateway;
+  store: Pick<AgentStore, "claimEvent">;
+  clock: () => string;
+  readImage: (id: string, trace: Trace, image?: Buffer) => Promise<string | null>;
+  loadImage?: (id: string, trace: Trace) => Promise<Buffer | null>;
+  clinicPhoto?: ((image: Buffer) => ReturnType<ClinicLookup>) | null;
+  drugPhoto?: DrugLookup["photo"];
+  report?: Reporter;
+  clinics: () => Promise<Clinic[]>;
+  drugs: DrugLookup | null;
+  clinicLookup?: ClinicLookup | null;
+  matching?: MatchingLookup | null;
+};
+
+export class AnsimAgent {
+  private readonly pendingPhotos = new Map<string, { kind: PhotoKind; expires: number }>();
+
+  constructor(private readonly options: Options) {}
+
+  private photoHelp(): LineMessage {
+    const items = (["clinic", "drug"] as const)
+      .filter((kind) => kind === "clinic" ? this.options.clinicPhoto : this.options.drugPhoto)
+      .map((kind) => ({ type: "action" as const, action: { type: "message" as const, ...photoActions[kind] } }));
+    return items.length ? { type: "text", text: photoHelp, quickReply: { items } } : message(photoHelp, true);
+  }
+
+  async handleEvent(event: LineEvent) {
+    if (event.source.type !== "user" || (event.type !== "message" && event.type !== "follow")) return;
+    const trace = new Trace(this.options.report);
+    const start = performance.now();
+    trace.mark("received", "ok");
+    let outcome: Outcome = "error";
+    try {
+      const claimed = await trace.step("deduplication", () => this.options.store.claimEvent(event.webhookEventId, this.options.clock()), (result) => result ? "ok" : "duplicate");
+      if (!claimed) {
+        outcome = "duplicate";
+        return;
+      }
+      const text = event.type === "message" && event.message.type === "text" ? event.message.text.trim() : "";
+      const query = textLookup(text);
+      const photoId = event.type === "message" && event.message.type === "image" ? event.message.id : null;
+      const user = event.source.userId;
+      const choice = text === photoActions.clinic.text && this.options.clinicPhoto ? "clinic"
+        : text === photoActions.drug.text && this.options.drugPhoto ? "drug" : null;
+      const pending = this.pendingPhotos.get(user);
+      this.pendingPhotos.delete(user);
+      let answer: Answer;
+      if (choice) {
+        if (this.pendingPhotos.size >= 512) {
+          const oldest = this.pendingPhotos.keys().next().value;
+          if (oldest !== undefined) this.pendingPhotos.delete(oldest);
+        }
+        this.pendingPhotos.set(user, { kind: choice, expires: Date.now() + 120_000 });
+        answer = { messages: [message(photoNotice[choice], true)], outcome: "help" };
+      } else if (photoId || query) {
+        void this.options.line.showLoading?.(user, 30);
+        const kind = pending && pending.expires > Date.now() ? pending.kind : null;
+        answer = await this.answer(photoId, query, trace, kind)
+          .catch(() => ({ messages: [message(unavailable, true)], outcome: "unavailable" }));
+      } else {
+        answer = { messages: [this.photoHelp()], outcome: "help" };
+      }
+      await trace.step("reply", () => this.options.line.reply(event.replyToken, answer.messages));
+      outcome = answer.outcome;
+    } finally {
+      trace.mark("total", outcome, start);
+    }
+  }
+
+  private async answer(photoId: string | null, query: TextLookup | null, trace: Trace, kind: PhotoKind | null): Promise<Answer> {
+    const { loadImage, clinicPhoto, drugPhoto } = this.options;
+    const image = kind && photoId && loadImage ? await loadImage(photoId, trace) : undefined;
+    if (image && kind === "clinic" && clinicPhoto) {
+      const result = await trace.step("clinic_photo", () => clinicPhoto(image),
+        (match) => match.candidates.length ? "ok" : "empty").catch(() => null);
+      if (result?.candidates.length) {
+        // The module's photo response does not guarantee the branch address was visible.
+        return { messages: clinicMessages({ matches: result.candidates, addressed: [] }), outcome: "retry" };
+      }
+    }
+    if (image && kind === "drug" && drugPhoto) {
+      const names = await trace.step("drug_photo", () => drugPhoto(image),
+        (rows) => rows.length ? "ok" : "empty").catch(() => []);
+      if (names.length) return drugPhotoAnswer(names);
+    }
+    const input = photoId && image !== null ? await this.options.readImage(photoId, trace, image) : query?.input;
+    if (photoId && kind === "drug") return drugPhotoAnswer(drugNames(input ?? "", MAX_DRUG_PHOTO_NAMES).map((name) => ({ name })));
+    if (!input) return { messages: [message(retry, true)], outcome: "retry" };
+    const isClinicQuery = query?.kind === "clinic";
+    const names = drugNames(input, photoId ? MAX_DRUG_PHOTO_NAMES : 3);
+    const looksLikeClinic = clinicText.test(input) && !names.length;
+    if (photoId || isClinicQuery) {
+      const matches = await trace.step("clinic_lookup", async () => {
+        const local = findClinics(await this.options.clinics(), input);
+        if (local.addressed.length === 1 || !(isClinicQuery || looksLikeClinic || local.matches.length)) return local;
+        const lookup = this.options.clinicLookup;
+        const matching = this.options.matching;
+        const lookupInput = isClinicQuery ? query.clinicName ?? input : input;
+        const result = lookup
+          ? await trace.step("kurinikku", () => lookup(lookupInput), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          : null;
+        const model = result ?? (matching
+          ? await trace.step("clinic_model", () => matching.clinic(lookupInput), (match) => match.candidates.length ? "ok" : "empty").catch(() => null)
+          : null);
+        if (!model?.candidates.length) return local;
+        return {
+          matches: model.candidates,
+          addressed: model.confirmed ? clinicsAtAddress([model.confirmed], input) : [],
+        };
+      },
+        (result) => result.addressed.length === 1 ? "ok" : result.matches.length ? "partial" : "empty");
+      if (matches.matches.length || isClinicQuery || looksLikeClinic) {
+        return { messages: clinicMessages(matches), outcome: matches.addressed.length === 1 ? "ok" : "retry" };
+      }
+    }
+
+    if (photoId) return drugPhotoAnswer(names.map((name) => ({ name })));
+    const drugLookup = this.options.drugs;
+    if (!names.length) return { messages: [message(retry, true)], outcome: "retry" };
+    if (!drugLookup) {
+      trace.mark("drug_match", "unavailable");
+      return { messages: [message(unavailable, true)], outcome: "unavailable" };
+    }
+    const matches = await trace.step("drug_match", async () => {
+      const matching = this.options.matching;
+      if (!matching) return drugLookup.match(names);
+      const local = await drugLookup.match(names).catch(() => null);
+      const matches = await Promise.all(names.map(async (name) => {
+        const exact = local?.find(({ input }) => input === name);
+        if (confirmedDrugCode(name, exact)) return exact;
+        return await trace.step("drug_model", () => matching.drug(name), (match) => match ? "ok" : "empty").catch(() => null) ?? exact;
+      }));
+      if (!local && matches.every((match) => !match)) throw new Error("Drug match unavailable");
+      return matches.filter((match): match is DrugMatch => Boolean(match));
+    },
+      (results) => results.some((row) => row.status === "found" && row.item_seq) ? "ok" : "empty");
+    return this.drugAnswer(names, matches, drugLookup, trace);
+  }
+
+  private async drugAnswer(names: string[], matches: DrugMatch[], drugLookup: DrugLookup, trace: Trace): Promise<Answer> {
+    const results = await Promise.all(names.map(async (name) => {
+      const match = matches.find(({ input }) => input === name);
+      // The lookup can resolve a base name by ingredient. Require the complete
+      // official spelling (allowing its parenthesized ingredient annotation).
+      const code = confirmedDrugCode(name, match);
+      if (code) {
+        const info = await trace.step("drug_info", async () => {
+          const result = await drugLookup.info(code);
+          return result?.product.item_seq === code ? result : null;
+        }, (result) => result ? "ok" : "empty").catch(() => null);
+        if (info) return { output: drugMessage(info), matched: true, unavailable: false };
+        return { output: message(`${name}\n\n${unavailable}`, true), matched: false, unavailable: true };
+      }
+      const candidates = match?.candidate_items?.filter((item) => typeof item?.name === "string" && item.name.length <= 160).slice(0, 3).map(({ name }) => name) ?? [];
+      return { output: message(`製品を特定できませんでした · 제품을 특정하지 못했어요\n${name}\n\n${candidates.length ? candidates.join("\n") + "\n\n" : ""}${drugRetry}`, true), matched: false, unavailable: false };
+    }));
+    const confirmed = results.filter(({ matched }) => matched).length;
+    const messages = [...results.map(({ output }) => output), message("薬剤師に見せる質問 · 약사에게 보여줄 질문\n\n제가 받은 약의 정확한 제품명과 성분을 확인해 주실 수 있나요? 제가 이미 복용 중인 약과 함께 사용해도 되는지도 확인 부탁드립니다.\n\n受け取った薬の製品名と成分、すでに使っている薬と一緒に使えるかを薬剤師に確認してください。", confirmed < results.length)];
+    return { messages, outcome: confirmed === results.length ? "ok" : confirmed ? "partial" : results.some((result) => result.unavailable) ? "unavailable" : "retry" };
+  }
+}

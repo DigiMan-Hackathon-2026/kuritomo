@@ -1,0 +1,175 @@
+import "server-only";
+
+import { createHmac, randomUUID } from "node:crypto";
+import { DiningAgent } from "./agent";
+import { AnsimAgent } from "../ansim/agent";
+import { chikumyeonLookup, kurinikkuLookup, kurinikkuPhotoLookup } from "../ansim/matching.server";
+import { ansimImageReader } from "../ansim/ocr.server";
+import { ansimReporter } from "../ansim/telemetry.server";
+import type { Trace } from "../ansim/telemetry";
+import { clinicCatalog, kusuriLookup } from "../ansim/adapters.server";
+import { CallBoard } from "./call-board";
+import { readLineAgentConfig, type LineAgentConfig } from "./config";
+import { LineMessagingClient, RecordingLineGateway, type LineGateway } from "./line/client";
+import { getRuntimeDatabasePool } from "../../db/runtime.server";
+import { PostgresAgentStore } from "./postgres-store";
+import { fetchLineImage, readImageText } from "./ocr.server";
+import { MemoryAgentStore, type AgentStore } from "./store";
+import { KatCloudCallPlacer, SimulatedCallPlacer, TwilioCallPlacer, type CallFinished, type CallPlacer } from "./telephony";
+import { RoutedTravelProvider } from "./travel";
+
+export const SIMULATOR_PREFIX = "sim-";
+
+export type SimulatorCall = { replyTarget: string; attemptId: string; restaurantId: string; transcript: { speaker: "ai" | "shop"; text: string }[]; outcome: string; at: string };
+
+export type LineAgentRuntime = {
+  config: LineAgentConfig;
+  store: AgentStore;
+  /** Agent for the local chat simulator; never sends to LINE. */
+  simulator: DiningAgent;
+  lineEvents: Pick<DiningAgent, "handleEvent">;
+  simulatorEvents: Pick<DiningAgent, "handleEvent">;
+  simulatorLine: RecordingLineGateway;
+  /** Images uploaded in the simulator, read once by id and then dropped. */
+  simulatorImages: Map<string, Buffer>;
+  /** Finished simulator calls with transcripts, newest last (memory only). */
+  simulatorCalls: SimulatorCall[];
+  /** Phase and live transcript of recent calls, for the operations console. */
+  board: CallBoard;
+  /** Routes a call result to the agent that owns the conversation. */
+  finishCall(result: CallFinished): Promise<void>;
+  attemptToken(attemptId: string): string;
+};
+
+const globalKey = Symbol.for("line-korea-agent.runtime");
+
+function log(event: string, data: Record<string, string | number | boolean | null>): void {
+  console.info(JSON.stringify({ at: new Date().toISOString(), event, ...data }));
+}
+
+export function getLineAgentRuntime(): LineAgentRuntime {
+  const holder = globalThis as unknown as Record<symbol, LineAgentRuntime | undefined>;
+  holder[globalKey] ??= createRuntime();
+  return holder[globalKey]!;
+}
+
+function createRuntime(): LineAgentRuntime {
+  const config = readLineAgentConfig(process.env);
+  const startedAt = Date.now();
+  const offset = config.demoNow ? Date.parse(config.demoNow) - startedAt : 0;
+  const clock = () => new Date(Date.now() + offset).toISOString();
+  const keyOf = (raw: string) => createHmac("sha256", config.keySecret).update(`line:${raw}`).digest("base64url").slice(0, 32);
+  const attemptToken = (attemptId: string) => createHmac("sha256", config.bridge?.secret ?? config.keySecret).update(`attempt:${attemptId}`).digest("base64url");
+  const store: AgentStore = config.store === "postgres" ? new PostgresAgentStore(getRuntimeDatabasePool(), { pool: true }) : new MemoryAgentStore();
+  if (store instanceof PostgresAgentStore) {
+    // Retention (spec §9): drop expired requests, events and aliases hourly.
+    const purge = () => void store.purgeExpired(clock()).catch(() => log("line_agent.purge_failed", {}));
+    purge();
+    setInterval(purge, 60 * 60 * 1000).unref();
+  }
+  const travel = new RoutedTravelProvider(null);
+  // Rehearsals call the same shops as the real demo when an allowlist is set.
+  const hasAllowlist = Object.keys(config.phoneAllowlist).length > 0;
+  const phoneAllowed = (ref: string) => (config.calls === "simulator" && !hasAllowlist ? ref.startsWith("demo-") : ref in config.phoneAllowlist);
+
+  const board = new CallBoard();
+  const finishCall = async (result: CallFinished) => {
+    board.finished(result.attemptId, "transcript" in result ? result.transcript : null);
+    const request = await store.findByAttempt(result.attemptId);
+    if (request?.replyTarget.startsWith(SIMULATOR_PREFIX)) await simulator.handleCallFinished(result);
+  };
+
+  // Every placed call shows on the console board; a call the carrier refused shows as failed.
+  const onBoard = (inner: CallPlacer | null): CallPlacer | null =>
+    inner && {
+      kind: inner.kind,
+      place: async (job) => {
+        const simulator = inner.kind === "simulator";
+        // Speech-paced simulated calls stream their lines like a real call; quick ones are played back.
+        board.placed(job.attemptId, job.brief.restaurantNameKo, simulator && config.simulatedCallDelayMs >= 0, simulator);
+        try {
+          const callId = await inner.place(job);
+          board.phase(job.attemptId, inner.kind === "simulator" ? "talking" : "ringing");
+          return callId;
+        } catch (error) {
+          board.phase(job.attemptId, "failed");
+          throw error;
+        }
+      },
+    };
+  const placer = (): CallPlacer | null => onBoard(carrier());
+  const carrier = (): CallPlacer | null => {
+    if (config.calls === "simulator") return new SimulatedCallPlacer(finishCall, config.simulatedCallDelayMs, config.simulatedScripts, (attemptId, turns) => board.live(attemptId, turns));
+    const statusUrl = (attemptId: string) => `${config.origin}/api/v1/integrations/voice/attempts/${attemptId}/status?t=${attemptToken(attemptId)}`;
+    const phoneFor = (ref: string) => config.phoneAllowlist[ref] ?? null;
+    if (config.calls === "twilio" && config.twilio && config.bridge) {
+      return new TwilioCallPlacer({ ...config.twilio, bridgeHost: config.bridge.host }, phoneFor, attemptToken, statusUrl);
+    }
+    if (config.calls === "kat" && config.kat && config.bridge) {
+      return new KatCloudCallPlacer({ ...config.kat, bridgeHost: config.bridge.host }, phoneFor, attemptToken, statusUrl);
+    }
+    return null;
+  };
+
+  const simulatorCalls: SimulatorCall[] = [];
+  const keepSimulatorCall = (call: SimulatorCall) => {
+    if (!call.replyTarget.startsWith(SIMULATOR_PREFIX)) return;
+    simulatorCalls.push(call);
+    if (simulatorCalls.length > 200) simulatorCalls.splice(0, simulatorCalls.length - 200);
+  };
+  const simulatorLine = new RecordingLineGateway(clock);
+  const simulatorImages = new Map<string, Buffer>();
+  const readSimulatorImage = async (id: string) => {
+    const image = simulatorImages.get(id);
+    simulatorImages.delete(id);
+    return image ? readImageText(image) : null;
+  };
+  const simulator = new DiningAgent({
+    store, line: simulatorLine, travel, calls: placer(), clock,
+    newId: () => randomUUID().replace(/-/g, ""),
+    keyOf, origin: config.origin, phoneAllowed, readImage: readSimulatorImage,
+    onCallTranscript: keepSimulatorCall, log,
+  });
+
+  const accessToken = config.accessToken;
+  const realLine: LineGateway = accessToken ? new LineMessagingClient(accessToken) : new RecordingLineGateway(clock);
+  const clinics = clinicCatalog(process.env.ANSIM_CLINIC_CATALOG);
+  const drugs = kusuriLookup(process.env.ANSIM_KUSURI_URL);
+  const matching = chikumyeonLookup(process.env.ANSIM_MATCHING_URL);
+  const clinicLookup = kurinikkuLookup(process.env.ANSIM_KURINIKKU_URL, process.env.ANSIM_KURINIKKU_TOKEN);
+  const clinicPhoto = process.env.ANSIM_CLINIC_VISION === "on"
+    ? kurinikkuPhotoLookup(process.env.ANSIM_KURINIKKU_URL, process.env.ANSIM_KURINIKKU_TOKEN) : null;
+  const drugPhoto = process.env.ANSIM_KUSURI_OCR === "on" ? drugs?.photo : undefined;
+  const readPrivateImage = ansimImageReader(process.env.ANSIM_MAC_OCR_BIN);
+  const report = ansimReporter(process.env.ANSIM_MONITOR_PORT, process.env.ANSIM_MONITOR_TOKEN);
+  const loadLineImage = (id: string, trace: Trace) =>
+    trace.step("download", () => accessToken ? fetchLineImage(id, accessToken) : Promise.resolve(null),
+      (result) => result ? "ok" : "empty");
+  const loadSimulatorImage = async (id: string) => {
+    const image = simulatorImages.get(id);
+    simulatorImages.delete(id);
+    return image ?? null;
+  };
+  const ansimOptions = (line: LineGateway, loadImage: (id: string, trace: Trace) => Promise<Buffer | null>) => ({
+    line, store, clock, clinics, drugs, clinicLookup, matching, clinicPhoto, drugPhoto, loadImage,
+    async readImage(id: string, trace: Trace, loaded?: Buffer) {
+      const image = loaded ?? await loadImage(id, trace);
+      return image ? trace.step("ocr", () => readPrivateImage(image), (result) => result ? "ok" : "empty") : null;
+    },
+  });
+  const runtime: LineAgentRuntime = {
+    config, store, simulator, simulatorLine, simulatorImages, simulatorCalls, board, finishCall, attemptToken,
+    lineEvents: new AnsimAgent({ ...ansimOptions(realLine, loadLineImage), report }),
+    simulatorEvents: process.env.ANSIM_SIMULATOR === "photos" ? new AnsimAgent(ansimOptions(simulatorLine, loadSimulatorImage)) : simulator,
+  };
+  // After a booking the agent pushes "time to leave" on its own: check every 15 seconds.
+  const sweepReminders = async () => {
+    const due = await store.listWithPendingReminders(clock()).catch(() => []);
+    for (const request of due) {
+      if (request.replyTarget.startsWith(SIMULATOR_PREFIX)) await simulator.sendDueReminders(request.id).catch(() => log("line_agent.reminder_failed", {}));
+    }
+  };
+  if (config.simulatorEnabled) setInterval(() => void sweepReminders(), 15_000).unref();
+  log("line_agent.started", { calls: config.calls, line: config.accessToken !== null, simulator: config.simulatorEnabled, store: config.store });
+  return runtime;
+}
